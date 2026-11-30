@@ -177,11 +177,9 @@ def load_config(path: str = CONFIG_PATH) -> Config:
 
     # import_dir: Config > Secrets-Datei > Standard "<Projektordner>/import".
     # Leere Werte (""/fehlend) zählen als nicht gesetzt.
-    import_dir = (
-        raw.get("import_dir")
-        or secrets.get("import_dir")
-        or str(project_dir / DEFAULT_IMPORT_DIRNAME)
-    )
+    import_dir = _normalize_import_dir(
+        raw.get("import_dir") or secrets.get("import_dir"), project_dir
+    ) or str(project_dir / DEFAULT_IMPORT_DIRNAME)
 
     import_source = raw["import_source"]
     if import_source not in VALID_IMPORT_SOURCES:
@@ -240,20 +238,87 @@ def resolve_password(config: Config) -> str:
     return password
 
 
+def _normalize_import_dir(value: Optional[str], project_dir: Path) -> str:
+    """``~`` und ``$VARS`` auflösen; relative Pfade gelten relativ zum
+    Projektordner (nicht zum aktuellen Arbeitsverzeichnis). Leere Werte -> ""."""
+    if not value or not value.strip():
+        return ""
+    # Nur Zeilenumbrüche/Tabs entfernen; Leerzeichen können zum Ordnernamen
+    # gehören (z. B. iCloud-Ordner "Wein ").
+    value = value.strip("\r\n\t")
+    path = Path(os.path.expandvars(os.path.expanduser(value)))
+    if not path.is_absolute():
+        path = project_dir / path
+    return str(path)
+
+
+ICLOUD_PLACEHOLDER_SUFFIX = ".icloud"
+
+
+def _closest_existing_parent(path: Path) -> Optional[Path]:
+    for parent in path.parents:
+        if parent.is_dir():
+            return parent
+    return None
+
+
 def require_import_dir(config: Config) -> None:
-    """Bricht mit klarer Meldung ab, wenn der Import-Ordner nicht existiert.
+    """Prüft den Import-Ordner und bricht mit klarer Meldung ab, wenn er fehlt
+    oder nicht lesbar ist.
 
     Ohne diese Prüfung liefert ``Path.rglob`` für einen fehlenden Ordner einfach
     keine Treffer, und die Pipeline läuft scheinbar erfolgreich, ohne etwas zu
-    importieren.
+    importieren. Für iCloud-Drive-Ordner gibt es zusätzliche Hinweise
+    (fehlende macOS-Berechtigung, nicht heruntergeladene Dateien).
     """
     path = Path(config.import_dir)
+    hint_order = (
+        "Reihenfolge der Auflösung: 'import_dir' in der Config > 'import_dir' in "
+        f"{SECRETS_FILENAME} > <Projektordner>/{DEFAULT_IMPORT_DIRNAME}."
+    )
     if not path.is_dir():
-        sys.stderr.write(
-            f"FEHLER: Import-Ordner '{path}' nicht gefunden (aufgelöst als "
-            f"'{path.resolve()}'). Reihenfolge der Auflösung: 'import_dir' in der "
-            f"Config > 'import_dir' in {SECRETS_FILENAME} > <Projektordner>/"
-            f"{DEFAULT_IMPORT_DIRNAME}.\n"
-        )
+        lines = [f"FEHLER: Import-Ordner '{path}' nicht gefunden. {hint_order}"]
+        parent = _closest_existing_parent(path)
+        if parent is not None:
+            lines.append(f"  Letzter vorhandener Ordner auf dem Pfad: '{parent}'")
+            try:
+                missing = path.relative_to(parent).parts[0]
+                similar = [
+                    c.name for c in parent.iterdir()
+                    if c.is_dir() and c.name.strip().lower() == missing.strip().lower()
+                ]
+                if similar:
+                    lines.append(
+                        "  Ähnlich benannter Ordner vorhanden (Leerzeichen/Groß-Klein "
+                        f"prüfen): {', '.join(repr(n) for n in similar)} statt {missing!r}"
+                    )
+            except PermissionError:
+                lines.append(_permission_hint(parent))
+        sys.stderr.write("\n".join(lines) + "\n")
         sys.exit(1)
+
+    try:
+        placeholders = [
+            p for p in path.rglob("*" + ICLOUD_PLACEHOLDER_SUFFIX) if p.name.startswith(".")
+        ]
+    except PermissionError:
+        sys.stderr.write(f"FEHLER: Kein Lesezugriff auf '{path}'.\n{_permission_hint(path)}\n")
+        sys.exit(1)
+
     print(f"Import-Ordner: {path}")
+    if placeholders:
+        sys.stderr.write(
+            f"WARNUNG: {len(placeholders)} Datei(en) im Import-Ordner liegen nur in "
+            "iCloud und sind nicht lokal geladen; sie werden übersprungen. Im Finder "
+            "den Ordner rechtsklicken > 'Laden' bzw. 'Immer auf diesem Gerät behalten', "
+            f"oder im Terminal: brctl download \"{path}\"\n"
+        )
+
+
+def _permission_hint(path: Path) -> str:
+    return (
+        f"  Kein Zugriff auf '{path}'. macOS blockiert vermutlich den Zugriff des "
+        "Terminals auf iCloud Drive: Systemeinstellungen > Datenschutz & Sicherheit > "
+        "Dateien und Ordner (bzw. Festplattenvollzugriff) für Terminal/iTerm/VS Code "
+        "erlauben und das Terminal neu starten."
+    )

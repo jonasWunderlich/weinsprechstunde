@@ -320,3 +320,30 @@ def test_require_import_dir_existing_passes(tmp_path, monkeypatch):
     (tmp_path / "import").mkdir()
     config = wi.load_config(str(cfg_path))
     wi.require_import_dir(config)
+
+
+def test_import_dir_expands_tilde_and_relative(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    cfg_path = _write_config(tmp_path)
+    _write_secrets(tmp_path, {"import_dir": "~/Wein /IMPORT"})
+    assert wi.load_config(str(cfg_path)).import_dir == str(tmp_path / "home" / "Wein " / "IMPORT")
+    _write_secrets(tmp_path, {"import_dir": "daten/import"})
+    assert wi.load_config(str(cfg_path)).import_dir == str(tmp_path.resolve() / "daten" / "import")
+
+
+def test_require_import_dir_suggests_similar_name(tmp_path, capsys):
+    (tmp_path / "Wein " / "IMPORT").mkdir(parents=True)
+    cfg_path = _write_config(tmp_path)
+    _write_secrets(tmp_path, {"import_dir": str(tmp_path / "Wein" / "IMPORT")})
+    with pytest.raises(SystemExit):
+        wi.require_import_dir(wi.load_config(str(cfg_path)))
+    assert "'Wein '" in capsys.readouterr().err
+
+
+def test_require_import_dir_warns_on_icloud_placeholders(tmp_path, capsys):
+    imp = tmp_path / "import"
+    imp.mkdir()
+    (imp / ".wein.json.icloud").write_text("x")
+    cfg_path = _write_config(tmp_path)
+    wi.require_import_dir(wi.load_config(str(cfg_path)))
+    assert "iCloud" in capsys.readouterr().err
