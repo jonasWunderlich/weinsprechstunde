@@ -16,18 +16,9 @@ export function nextWine<T>(list: readonly T[], current: T | null, dir: 1 | -1):
 }
 
 /**
- * Scroll-Delta in Viewport-Pixeln (positiv = nach unten scrollen).
- * Verdeckt der Header nie die Kachel; passt Kachel + Panel nicht in den
- * sichtbaren Bereich, liegt die Kachel direkt unter dem Header.
+ * Scroll-Delta in Viewport-Pixeln (positiv = nach unten scrollen), damit die
+ * Oberkante des Panels mit `gap` Abstand direkt unter dem StickyHeader liegt.
  */
-export function scrollDelta(
-  tileTop: number,
-  panelBottom: number,
-  viewportHeight: number,
-  headerHeight: number,
-): number {
-  if (panelBottom - tileTop > viewportHeight - headerHeight) return tileTop - headerHeight;
-  if (tileTop < headerHeight) return tileTop - headerHeight;
-  if (panelBottom > viewportHeight) return panelBottom - viewportHeight;
-  return 0;
+export function panelTopDelta(panelTop: number, headerHeight: number, gap = 0): number {
+  return Math.round(panelTop - headerHeight - gap);
 }

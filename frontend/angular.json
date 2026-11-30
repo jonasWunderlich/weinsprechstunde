@@ -129,7 +129,10 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "setupFiles": ["projects/weinliste/src/test-setup.ts"]
+          }
         }
       }
     },

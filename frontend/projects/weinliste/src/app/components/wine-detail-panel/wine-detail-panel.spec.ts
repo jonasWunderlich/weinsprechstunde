@@ -24,6 +24,67 @@ describe('WineDetailPanelComponent', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  describe('Scrollen beim Öffnen', () => {
+    function rectTop(el: Element, top: number, height = 0): void {
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top, height } as DOMRect);
+    }
+
+    it('scrollt die Panel-Oberkante unter die sticky Navbar', async () => {
+      const nav = document.createElement('app-nav');
+      const bar = document.createElement('div');
+      bar.className = 'navbar';
+      nav.appendChild(bar);
+      document.body.appendChild(nav);
+      rectTop(bar, 0, 60);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        top: 500,
+        height: 60,
+      } as DOMRect);
+      const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+      try {
+        const f = render({ name: 'A' });
+        await f.whenStable();
+        expect(scrollBy).toHaveBeenCalledWith({ top: 500 - 60 - 12, behavior: 'smooth' });
+      } finally {
+        nav.remove();
+      }
+    });
+
+    it('scrollt ohne Animation bei prefers-reduced-motion', async () => {
+      const original = window.matchMedia;
+      window.matchMedia = ((q: string) => ({ matches: q.includes('reduce') })) as never;
+      const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+      try {
+        const f = render({ name: 'A' });
+        await f.whenStable();
+        expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
+    it('justiert nach der Öffnungsanimation nur bei Abweichung nach', async () => {
+      const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+      const f = render({ name: 'A' });
+      await f.whenStable();
+      scrollBy.mockClear();
+      const host = f.nativeElement as HTMLElement;
+      const section = host.querySelector('section.panel')!;
+      const end = (): void => {
+        const ev = new Event('animationend');
+        section.dispatchEvent(ev);
+      };
+      rectTop(host, 12); // liegt bereits korrekt (kein Header im DOM, Abstand 12)
+      end();
+      expect(scrollBy).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
+      const scrollBy2 = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+      rectTop(host, 212);
+      end();
+      expect(scrollBy2).toHaveBeenCalledWith(expect.objectContaining({ top: 200 }));
+    });
+  });
+
   it('close-Output bei Schließen-Button', () => {
     const f = render({ name: 'A' });
     let closed = 0;

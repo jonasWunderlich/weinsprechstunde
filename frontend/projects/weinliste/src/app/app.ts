@@ -7,11 +7,11 @@ import {
   inject,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { FilterService, Wine } from '@weinsprechstunde/shared';
+import { FilterService } from '@weinsprechstunde/shared';
 import { WineDataService } from './services/wine-data.service';
 import { OpenWineService } from './services/open-wine.service';
 import { NavComponent } from './components/nav/nav';
-import { nextWine, scrollDelta } from './util/wine-nav';
+import { nextWine } from './util/wine-nav';
 
 @Component({
   selector: 'app-root',
@@ -59,9 +59,9 @@ export class App implements OnInit {
           event.key === 'ArrowRight' ? 1 : -1,
         );
         if (next) {
+          // Das neu erscheinende Panel scrollt sich selbst unter die sticky Navbar.
           this.open.open(next);
           event.preventDefault();
-          afterNextRender(() => this.scrollToWine(next), { injector: this.injector });
         }
         return;
       }
@@ -86,39 +86,6 @@ export class App implements OnInit {
         event.preventDefault();
         break;
     }
-  }
-
-  /**
-   * Scrollt Kachel/Eintrag und Panel unter die sticky Navbar bzw. in den Viewport.
-   * Panel-Unterkante = Oberkante + scrollHeight des Inneren (Zielhöhe, unabhängig
-   * von der laufenden Öffnungsanimation). Ohne Panel im DOM zählt nur die Kachel.
-   */
-  private scrollToWine(wine: Wine): void {
-    if (typeof document === 'undefined') return;
-    const trigger = document.querySelector<HTMLElement>(
-      `[data-wine-id="${this.open.idOf(wine)}"]`,
-    );
-    if (!trigger) return;
-
-    const navbar = document.querySelector<HTMLElement>('app-nav .navbar');
-    const headerHeight = navbar?.getBoundingClientRect().height ?? 0;
-    const tileRect = trigger.getBoundingClientRect();
-
-    let panelBottom = tileRect.bottom;
-    const panel = document.getElementById(this.open.panelId(wine));
-    if (panel) {
-      const inner = panel.querySelector<HTMLElement>('.panel-inner') ?? panel;
-      panelBottom = panel.getBoundingClientRect().top + inner.scrollHeight;
-    }
-
-    const viewportHeight = window.innerHeight;
-    const delta = scrollDelta(tileRect.top, panelBottom, viewportHeight, headerHeight);
-    if (delta === 0) return;
-
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' });
   }
 
   private isMediaTarget(target: EventTarget | null): boolean {
