@@ -13,6 +13,7 @@ from typing import Any, Optional
 CONFIG_PATH = "weinsprechstunde.config.json"
 SECRETS_FILENAME = "weinsprechstunde.secrets.json"
 DEFAULT_IMPORT_DIRNAME = "import"
+VALID_IMPORT_SOURCES = ("local", "remote")
 SCHEMA_PATH = "wine-schema.json"
 
 
@@ -182,9 +183,19 @@ def load_config(path: str = CONFIG_PATH) -> Config:
         or str(project_dir / DEFAULT_IMPORT_DIRNAME)
     )
 
+    import_source = raw["import_source"]
+    if import_source not in VALID_IMPORT_SOURCES:
+        sys.stderr.write(
+            f"FEHLER: Ungültiger Wert für import_source: '{import_source}'. "
+            f"Erlaubt sind nur {' oder '.join(repr(v) for v in VALID_IMPORT_SOURCES)}. "
+            "Der Pfad des Import-Ordners gehört als 'import_dir' in die "
+            f"Config oder in {SECRETS_FILENAME}, nicht in import_source.\n"
+        )
+        sys.exit(1)
+
     return Config(
         import_dir=import_dir,
-        import_source=raw["import_source"],
+        import_source=import_source,
         export_path=raw["export_path"],
         scaffold_mode=raw["scaffold_mode"],
         image_export_dir=raw["image_export_dir"],
@@ -227,3 +238,22 @@ def resolve_password(config: Config) -> str:
             )
             sys.exit(1)
     return password
+
+
+def require_import_dir(config: Config) -> None:
+    """Bricht mit klarer Meldung ab, wenn der Import-Ordner nicht existiert.
+
+    Ohne diese Prüfung liefert ``Path.rglob`` für einen fehlenden Ordner einfach
+    keine Treffer, und die Pipeline läuft scheinbar erfolgreich, ohne etwas zu
+    importieren.
+    """
+    path = Path(config.import_dir)
+    if not path.is_dir():
+        sys.stderr.write(
+            f"FEHLER: Import-Ordner '{path}' nicht gefunden (aufgelöst als "
+            f"'{path.resolve()}'). Reihenfolge der Auflösung: 'import_dir' in der "
+            f"Config > 'import_dir' in {SECRETS_FILENAME} > <Projektordner>/"
+            f"{DEFAULT_IMPORT_DIRNAME}.\n"
+        )
+        sys.exit(1)
+    print(f"Import-Ordner: {path}")

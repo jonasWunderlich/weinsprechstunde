@@ -294,3 +294,29 @@ def test_import_dir_config_takes_precedence_over_secrets(tmp_path, monkeypatch):
     cfg_path.write_text(json.dumps(raw), encoding="utf-8")
     _write_secrets(tmp_path, {"import_dir": "/aus/secrets"})
     assert wi.load_config(str(cfg_path)).import_dir == "/aus/config"
+
+
+# --- import_source-Validierung und Existenzprüfung des Import-Ordners ---
+def test_invalid_import_source_exits(tmp_path, monkeypatch, capsys):
+    cfg_path = _write_config(tmp_path)
+    raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+    raw["import_source"] = "./import"
+    cfg_path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        wi.load_config(str(cfg_path))
+    assert "import_source" in capsys.readouterr().err
+
+
+def test_require_import_dir_missing_exits(tmp_path, monkeypatch, capsys):
+    cfg_path = _write_config(tmp_path)
+    config = wi.load_config(str(cfg_path))
+    with pytest.raises(SystemExit):
+        wi.require_import_dir(config)
+    assert "Import-Ordner" in capsys.readouterr().err
+
+
+def test_require_import_dir_existing_passes(tmp_path, monkeypatch):
+    cfg_path = _write_config(tmp_path)
+    (tmp_path / "import").mkdir()
+    config = wi.load_config(str(cfg_path))
+    wi.require_import_dir(config)
