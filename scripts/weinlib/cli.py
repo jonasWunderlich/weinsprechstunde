@@ -12,6 +12,7 @@ from weinlib.config import (
     SchemaField,
     load_config,
     load_wine_schema,
+    require_import_dir,
     resolve_password,
 )
 from weinlib.deploy import download_remote_import, phase_deploy
@@ -29,6 +30,7 @@ def _run_full_pipeline(config: Config, schema: list[SchemaField]) -> None:
     if config.import_source == "remote":
         password = resolve_password(config)
         download_remote_import(config, password)
+    require_import_dir(config)
     phase_optimize_images(config)
     phase_prepare(config, schema)
     phase_export(config)
@@ -91,15 +93,19 @@ def main(argv: Optional[list[str]] = None) -> None:
         if config.import_source == "remote":
             password = resolve_password(config)
             download_remote_import(config, password)
+        require_import_dir(config)
         phase_optimize_images(config)
     elif args.phase == "prepare":
         if config.import_source == "remote":
             password = resolve_password(config)
             download_remote_import(config, password)
+        require_import_dir(config)
         phase_prepare(config, schema)
     elif args.phase == "export":
+        require_import_dir(config)
         phase_export(config)
     elif args.phase == "image-export":
+        require_import_dir(config)
         phase_image_export(config)
     elif args.phase == "deploy":
         phase_deploy(config, force_images=args.force_images)
