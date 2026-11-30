@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -18,6 +19,10 @@ import {
   Wine,
 } from '@weinsprechstunde/shared';
 import { RatingCircleComponent } from '../rating-circle/rating-circle';
+import { panelTopDelta } from '../../util/wine-nav';
+
+/** Abstand zwischen StickyHeader und Panel-Oberkante nach dem Scrollen. */
+const SCROLL_GAP_PX = 12;
 
 @Component({
   selector: 'app-wine-detail-panel',
@@ -90,8 +95,12 @@ export class WineDetailPanelComponent {
     );
   });
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const host = this.host;
+    // Beim Öffnen die Details oben im Viewport zeigen, direkt unter der sticky Navbar.
+    afterNextRender(() => this.scrollToTop());
     // Entfernte Medienelemente können weiterspielen: beim Zerstören explizit pausieren (Req 14.76, 14.77).
     inject(DestroyRef).onDestroy(() => {
       host.nativeElement
@@ -101,7 +110,25 @@ export class WineDetailPanelComponent {
   }
 
   onAnimationEnd(e: AnimationEvent): void {
-    if (e.target === e.currentTarget) this.opening.set(false);
+    if (e.target !== e.currentTarget) return;
+    this.opening.set(false);
+    // Am Seitenende war die Seite während der Öffnungsanimation evtl. noch zu kurz,
+    // um das Panel ganz nach oben zu bringen: einmal nachjustieren.
+    this.scrollToTop(2);
+  }
+
+  /** Scrollt das Panel unter die sticky Navbar; `tolerance` px Abweichung werden ignoriert. */
+  private scrollToTop(tolerance = 0): void {
+    if (typeof window === 'undefined' || typeof window.scrollBy !== 'function') return;
+    const navbar = document.querySelector<HTMLElement>('app-nav .navbar');
+    const headerHeight = navbar?.getBoundingClientRect().height ?? 0;
+    const top = this.host.nativeElement.getBoundingClientRect().top;
+    const delta = panelTopDelta(top, headerHeight, SCROLL_GAP_PX);
+    if (Math.abs(delta) <= tolerance) return;
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' });
   }
   onClose(): void {
     this.close.emit();
