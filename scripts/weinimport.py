@@ -18,7 +18,7 @@ from weinlib.cli import _run_full_pipeline, build_parser, main
 from weinlib.config import (
     CONFIG_PATH, DEFAULT_IMPORT_DIRNAME, SCHEMA_PATH, SECRETS_FILENAME,
     BackupConfig, Config, DeployConfig, EditorConfig, OptimizeConfig, SchemaField, Wine,
-    get_scaffold_fields, load_config, load_wine_schema, resolve_password,
+    get_scaffold_fields, load_config, load_wine_schema, require_import_dir, resolve_password,
 )
 from weinlib.deploy import (
     EDITOR_APP_PROJECT, PUBLIC_APP_PROJECT, _deploy_editor, _deploy_ftp, _ftp_prune,

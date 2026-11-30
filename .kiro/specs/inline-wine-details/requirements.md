@@ -173,7 +173,7 @@ Ersetzt: 10.1, 10.5 (entfällt), 10.7 bis 10.13. Übernommen: 10.4, 10.6.
 3a. WHILE das WineDetailPanel des ersten Weins der Weinfolge offen ist, WHEN der Besucher `←` drückt, THE App SHALL das WineDetailPanel des letzten Weins öffnen.
 4. WHILE kein WineDetailPanel offen ist, WHEN der Besucher `→` drückt, THE App SHALL das WineDetailPanel des ersten Weins der Weinfolge öffnen.
 4a. WHILE kein WineDetailPanel offen ist, WHEN der Besucher `←` drückt, THE App SHALL das WineDetailPanel des letzten Weins der Weinfolge öffnen.
-5. WHEN ein Wein per Tastatur gewechselt wird, THE App SHALL die WineTile bzw. das WineListItem und das WineDetailPanel vollständig in den sichtbaren Bereich scrollen, sodass der StickyHeader keines von beiden um mehr als 0 px verdeckt.
+5. WHEN ein WineDetailPanel geöffnet wird (per Klick, Tastatur oder Wechsel per `←`/`→`), THE App SHALL die Seite (bei `prefers-reduced-motion` ohne Animation) so scrollen, dass die Oberkante des WineDetailPanel mit 12 px Abstand direkt unter dem StickyHeader liegt, soweit die Seitenlänge das zulässt.
 6. WHILE der Fokus in `input`, `textarea`, `select` oder einem Element mit `contenteditable` liegt, THE App SHALL die KeyboardShortcuts (`←`, `→`, `Escape`, `i`, `l`) nicht auslösen und keinen Standardbrowser-Default dieser Tasten unterdrücken.
 7. WHILE Ctrl, Cmd/Meta oder Alt gedrückt ist, THE App SHALL die KeyboardShortcuts nicht auslösen.
 8. WHEN der Besucher `Escape` drückt und ein WineDetailPanel offen ist, THE App SHALL das WineDetailPanel schließen und den Fokus auf den Button der WineTile bzw. des WineListItem setzen, der das WineDetailPanel zuletzt geöffnet hat; wurde das WineDetailPanel per Tastatur geöffnet, auf den Button des aktuell geöffneten Weins.
