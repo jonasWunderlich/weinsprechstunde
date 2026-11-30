@@ -1,14 +1,17 @@
-@if (wine(); as w) {
-<div class="dialog-backdrop" (click)="onBackdropClick($event)">
-  <div class="dialog" role="dialog" aria-modal="true">
-    <button class="dialog-close" type="button" (click)="onClose()" aria-label="Schließen">
-      ✕
-    </button>
-
+@let w = wine();
+<section
+  class="panel"
+  [class.opening]="opening()"
+  role="region"
+  [id]="panelId()"
+  [attr.aria-labelledby]="titleId()"
+  (animationend)="onAnimationEnd($event)"
+>
+  <div class="panel-inner">
     <!-- Kopfbereich -->
     <header class="group group-head">
       <div class="head-text">
-        <h2 class="d-name" data-field="name">{{ w.name }}</h2>
+        <h2 class="d-name" [id]="titleId()" data-field="name">{{ w.name }}</h2>
         @if (isPresent(w.producer)) {
         <div class="d-producer" data-field="producer">{{ w.producer }}</div>
         }
@@ -19,12 +22,11 @@
       @if (isPresent(w.rating)) {
       <app-rating-circle data-field="rating" [value]="$any(w.rating)" />
       }
+      <button class="panel-close" type="button" (click)="onClose()" aria-label="Schließen">✕</button>
     </header>
 
-    <div class="dialog-row">
-
-      <div class="dialog-column">
-
+    <div class="panel-body">
+      <div class="col-text">
         <!-- Herkunft -->
         @if (hasOrigin()) {
         <section class="group">
@@ -94,15 +96,20 @@
           }
         </section>
         }
-
       </div>
 
-      <div class="dialog-column media">
+      <div class="col-media">
         <!-- Medien -->
         @if (hasMedia()) {
         <section class="group group-media">
-          @if (mediaSrc(w.image); as img) {
-          <img class="d-image" data-field="image" [src]="img" [alt]="w.name" />
+          @if (hasImage()) {
+          <img
+            class="d-image"
+            data-field="image"
+            [src]="mediaSrc(w.image)"
+            [alt]="w.name"
+            (error)="imageFailed.set(true)"
+          />
           }
           @if (mediaSrc(w.audio, 'audio'); as a) {
           <audio class="d-audio" data-field="audio" controls [src]="a"></audio>
@@ -113,9 +120,8 @@
         </section>
         }
       </div>
-
     </div>
 
+
   </div>
-</div>
-}
+</section>

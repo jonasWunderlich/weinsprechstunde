@@ -12,10 +12,9 @@ import { WineTileCoverComponent } from '../../wine-tile/wine-tile-cover/wine-til
 })
 export class WineListItemComponent {
   readonly wine = input.required<Wine>();
-  readonly openDetail = output<Wine>();
+  readonly active = input(false);
+  readonly wineId = input<number | null>(null);
+  readonly panelId = input<string | null>(null);
+  readonly toggleDetail = output<Wine>();
   readonly isPresent = isPresent;
-
-  open(): void {
-    this.openDetail.emit(this.wine());
-  }
 }

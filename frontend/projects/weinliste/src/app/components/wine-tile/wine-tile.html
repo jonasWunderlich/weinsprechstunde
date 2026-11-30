@@ -1,5 +1,7 @@
-<div class="tile" (mouseenter)="onMouseEnter()" (mouseleave)="onMouseLeave()" (click)="onTileClick()"
-  (keydown.enter)="onTileClick()" tabindex="0" role="button">
+<div class="tile" [class.tile--active]="active()" (mouseenter)="onMouseEnter()" (mouseleave)="onMouseLeave()"
+  (click)="onTileClick()" (keydown.enter)="onTileKey($event)" (keydown.space)="onTileKey($event)" tabindex="0"
+  role="button" [attr.aria-expanded]="active()" [attr.aria-controls]="active() ? panelId() : null"
+  [attr.data-wine-id]="wineId()">
   <app-wine-tile-cover [wine]="wine()" />
 
   @if (hasMedia()) {

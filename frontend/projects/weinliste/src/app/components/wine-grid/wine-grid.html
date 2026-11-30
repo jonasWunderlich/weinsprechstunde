@@ -1,15 +1,22 @@
 @if (isEmpty()) {
 <div class="empty-state">Keine Weine gefunden</div>
 } @else {
-<div class="wine-grid">
+<div #grid class="wine-grid">
   @if (showBackButton()) {
-  <button class="back-tile" type="button" (click)="goBack()" aria-label="Filter zurücksetzen">
+  <button data-cell class="back-tile" type="button" (click)="goBack()" aria-label="Filter zurücksetzen">
     <span class="back-arrow">←</span>
     <span>Zurück</span>
   </button>
   }
-  @for (wine of visibleWines(); track wine.name + ($index)) {
-  <app-wine-tile [wine]="wine" [showInfos]="fs.infoToggleActive()" (openDetail)="openDetail($event)" />
+  @for (cell of cells(); track cellKey(cell)) {
+    @if (cell.kind === 'tile') {
+    <app-wine-tile data-cell [wine]="cell.wine" [showInfos]="fs.infoToggleActive()"
+      [active]="open.isOpen(cell.wine)" [wineId]="open.idOf(cell.wine)" [panelId]="open.panelId(cell.wine)"
+      (toggleDetail)="open.toggle($event)" (playDetail)="open.open($event)" />
+    } @else {
+    <app-wine-detail-panel [wine]="cell.wine" [panelId]="open.panelId(cell.wine)"
+      [titleId]="open.titleId(cell.wine)" (close)="closePanel(cell.wine)" />
+    }
   }
 </div>
 }

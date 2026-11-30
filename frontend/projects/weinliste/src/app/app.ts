@@ -1,15 +1,22 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { FilterService } from '@weinsprechstunde/shared';
+import { FilterService, Wine } from '@weinsprechstunde/shared';
 import { WineDataService } from './services/wine-data.service';
-import { DialogService } from './services/dialog.service';
+import { OpenWineService } from './services/open-wine.service';
 import { NavComponent } from './components/nav/nav';
-import { WineDetailDialogComponent } from './components/wine-detail-dialog/wine-detail-dialog';
+import { nextWine, scrollDelta } from './util/wine-nav';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NavComponent, RouterOutlet, WineDetailDialogComponent],
+  imports: [NavComponent, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -18,8 +25,9 @@ import { WineDetailDialogComponent } from './components/wine-detail-dialog/wine-
 })
 export class App implements OnInit {
   readonly dataService = inject(WineDataService);
-  readonly dialog = inject(DialogService);
+  readonly open = inject(OpenWineService);
   private readonly fs = inject(FilterService);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.dataService.loadAll();
@@ -28,38 +36,45 @@ export class App implements OnInit {
   /**
    * Globale Tastaturkürzel:
    *   i → Info-Overlay auf allen Kacheln umschalten
-   *   l → zwischen Kachel- und Listenansicht wechseln
-   *   → → nächsten Wein im WineDetailDialog anzeigen (bzw. Dialog mit erstem Wein öffnen)
-   *   ← → vorherigen Wein im WineDetailDialog anzeigen (bzw. Dialog mit letztem Wein öffnen)
-   *   Esc → geöffneten WineDetailDialog schließen
+   *   l → zwischen Kachel- und Listenansicht wechseln (OpenWine bleibt)
+   *   → → Panel des nächsten Weins öffnen (geschlossen: erster Wein)
+   *   ← → Panel des vorherigen Weins öffnen (geschlossen: letzter Wein)
+   *   Esc → geöffnetes WineDetailPanel schließen, Fokus zurück auf den Auslöser
    * Ignoriert Eingaben in Formularfeldern sowie Modifier-Kombinationen
-   * (z. B. Cmd+L für die Adresszeile). i/l bleiben bei offenem Dialog
-   * deaktiviert; die Pfeiltasten funktionieren gerade dann.
+   * (z. B. Cmd+L für die Adresszeile). ←/→ werden zusätzlich nicht abgefangen,
+   * wenn das Ziel ein audio- oder video-Element ist (Spulen).
    */
   onKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (this.isEditableTarget(event.target)) return;
 
-    const dialogOpen = this.dialog.wine() !== null;
-
     switch (event.key) {
       case 'ArrowRight':
-        if (this.navigateDialog(1)) event.preventDefault();
+      case 'ArrowLeft': {
+        if (this.isMediaTarget(event.target)) return;
+        const next = nextWine(
+          this.fs.filteredWines(),
+          this.open.wine(),
+          event.key === 'ArrowRight' ? 1 : -1,
+        );
+        if (next) {
+          this.open.open(next);
+          event.preventDefault();
+          afterNextRender(() => this.scrollToWine(next), { injector: this.injector });
+        }
         return;
-      case 'ArrowLeft':
-        if (this.navigateDialog(-1)) event.preventDefault();
-        return;
-      case 'Escape':
-        if (dialogOpen) {
-          this.dialog.close();
+      }
+      case 'Escape': {
+        const w = this.open.wine();
+        if (w) {
+          this.open.close();
+          afterNextRender(() => this.open.focusTrigger(w), { injector: this.injector });
           event.preventDefault();
         }
         return;
+      }
     }
-
-    // i/l bleiben bei offenem Dialog deaktiviert.
-    if (dialogOpen) return;
 
     switch (event.key.toLowerCase()) {
       case 'i':
@@ -74,31 +89,41 @@ export class App implements OnInit {
   }
 
   /**
-   * Navigiert im WineDetailDialog in der Reihenfolge von `filteredWines`.
-   * `direction` ist +1 (nächster) oder -1 (vorheriger).
-   * - Bei geschlossenem Dialog: öffnet den ersten (+1) bzw. letzten (-1) Wein.
-   * - Bei offenem Dialog: springt zum Nachbar-Wein mit Modulo-Wrap.
-   * - Leere Liste: passiert nichts.
-   * Gibt true zurück, wenn eine Navigation stattgefunden hat.
+   * Scrollt Kachel/Eintrag und Panel unter die sticky Navbar bzw. in den Viewport.
+   * Panel-Unterkante = Oberkante + scrollHeight des Inneren (Zielhöhe, unabhängig
+   * von der laufenden Öffnungsanimation). Ohne Panel im DOM zählt nur die Kachel.
    */
-  private navigateDialog(direction: 1 | -1): boolean {
-    const wines = this.fs.filteredWines();
-    if (wines.length === 0) return false;
+  private scrollToWine(wine: Wine): void {
+    if (typeof document === 'undefined') return;
+    const trigger = document.querySelector<HTMLElement>(
+      `[data-wine-id="${this.open.idOf(wine)}"]`,
+    );
+    if (!trigger) return;
 
-    const current = this.dialog.wine();
-    if (current === null) {
-      // Dialog geschlossen: ersten (→) bzw. letzten (←) Wein öffnen.
-      this.dialog.open(direction === 1 ? wines[0] : wines[wines.length - 1]);
-      return true;
+    const navbar = document.querySelector<HTMLElement>('app-nav .navbar');
+    const headerHeight = navbar?.getBoundingClientRect().height ?? 0;
+    const tileRect = trigger.getBoundingClientRect();
+
+    let panelBottom = tileRect.bottom;
+    const panel = document.getElementById(this.open.panelId(wine));
+    if (panel) {
+      const inner = panel.querySelector<HTMLElement>('.panel-inner') ?? panel;
+      panelBottom = panel.getBoundingClientRect().top + inner.scrollHeight;
     }
 
-    const idx = wines.indexOf(current);
-    // Aktueller Wein nicht mehr in der Liste (z. B. durch Filteränderung):
-    // wie bei geschlossenem Dialog den Rand-Wein wählen.
-    const baseIdx = idx === -1 ? (direction === 1 ? -1 : 0) : idx;
-    const nextIdx = (baseIdx + direction + wines.length) % wines.length;
-    this.dialog.open(wines[nextIdx]);
-    return true;
+    const viewportHeight = window.innerHeight;
+    const delta = scrollDelta(tileRect.top, panelBottom, viewportHeight, headerHeight);
+    if (delta === 0) return;
+
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  private isMediaTarget(target: EventTarget | null): boolean {
+    const tag = (target as HTMLElement | null)?.tagName;
+    return tag === 'AUDIO' || tag === 'VIDEO';
   }
 
   private isEditableTarget(target: EventTarget | null): boolean {

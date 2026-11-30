@@ -1,4 +1,12 @@
-<button class="list-item" type="button" tabindex="0" role="button" (keydown.enter)="open()" (click)="open()">
+<button
+  class="list-item"
+  type="button"
+  [class.list-item--active]="active()"
+  [attr.aria-expanded]="active()"
+  [attr.aria-controls]="active() ? panelId() : null"
+  [attr.data-wine-id]="wineId()"
+  (click)="toggleDetail.emit(wine())"
+>
   <app-wine-tile-cover class="li-cover" [wine]="wine()" />
   <span class="li-name" data-field="name">{{ wine().name }}</span>
   @if (isPresent(wine().producer)) {

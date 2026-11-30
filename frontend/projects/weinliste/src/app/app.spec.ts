@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import {
@@ -10,7 +10,7 @@ import {
   WineSchemaField,
 } from '@weinsprechstunde/shared';
 import { WineDataService } from './services/wine-data.service';
-import { DialogService } from './services/dialog.service';
+import { OpenWineService } from './services/open-wine.service';
 
 describe('App (Shell)', () => {
   function setup(state: LoadState, wines: Wine[] = []) {
@@ -99,135 +99,186 @@ describe('App (Shell)', () => {
     expect(fs.viewMode()).toBe('grid');
   });
 
-  describe('Pfeiltasten-Navigation im WineDetailDialog', () => {
+  function key(k: string, init: KeyboardEventInit = {}, target?: EventTarget): KeyboardEvent {
+    const ev = new KeyboardEvent('keydown', { key: k, cancelable: true, ...init });
+    if (target) Object.defineProperty(ev, 'target', { value: target });
+    return ev;
+  }
+
+  describe('Pfeiltasten-Navigation im WineDetailPanel', () => {
     const WINES: Wine[] = [
       { name: 'A' } as Wine,
       { name: 'B' } as Wine,
       { name: 'C' } as Wine,
     ];
 
-    function arrowSetup() {
-      const ctx = setup('loaded', WINES);
-      const dialog = TestBed.inject(DialogService);
+    function arrowSetup(wines: Wine[] = WINES) {
+      const ctx = setup('loaded', wines);
+      const open = TestBed.inject(OpenWineService);
       const app = ctx.fixture.componentInstance;
-      return { ...ctx, dialog, app };
+      return { ...ctx, open, app };
     }
 
-    it('→ öffnet bei geschlossenem Dialog den ersten Wein', () => {
-      const { app, dialog } = arrowSetup();
-      expect(dialog.wine()).toBeNull();
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      expect(dialog.wine()?.name).toBe('A');
+    it('→ öffnet bei geschlossenem Panel den ersten Wein', () => {
+      const { app, open } = arrowSetup();
+      expect(open.wine()).toBeNull();
+      const ev = key('ArrowRight');
+      app.onKeydown(ev);
+      expect(open.wine()?.name).toBe('A');
+      expect(ev.defaultPrevented).toBe(true);
     });
 
-    it('← öffnet bei geschlossenem Dialog den letzten Wein', () => {
-      const { app, dialog } = arrowSetup();
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-      expect(dialog.wine()?.name).toBe('C');
+    it('← öffnet bei geschlossenem Panel den letzten Wein', () => {
+      const { app, open } = arrowSetup();
+      app.onKeydown(key('ArrowLeft'));
+      expect(open.wine()?.name).toBe('C');
     });
 
     it('→ zeigt den nächsten Wein', () => {
-      const { app, dialog } = arrowSetup();
-      dialog.open(WINES[0]);
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      expect(dialog.wine()?.name).toBe('B');
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      expect(dialog.wine()?.name).toBe('C');
+      const { app, open } = arrowSetup();
+      open.open(WINES[0]);
+      app.onKeydown(key('ArrowRight'));
+      expect(open.wine()?.name).toBe('B');
+      app.onKeydown(key('ArrowRight'));
+      expect(open.wine()?.name).toBe('C');
     });
 
     it('← zeigt den vorherigen Wein', () => {
-      const { app, dialog } = arrowSetup();
-      dialog.open(WINES[2]);
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-      expect(dialog.wine()?.name).toBe('B');
+      const { app, open } = arrowSetup();
+      open.open(WINES[2]);
+      app.onKeydown(key('ArrowLeft'));
+      expect(open.wine()?.name).toBe('B');
     });
 
     it('→ wrappt vom letzten auf den ersten Wein', () => {
-      const { app, dialog } = arrowSetup();
-      dialog.open(WINES[2]);
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      expect(dialog.wine()?.name).toBe('A');
+      const { app, open } = arrowSetup();
+      open.open(WINES[2]);
+      app.onKeydown(key('ArrowRight'));
+      expect(open.wine()?.name).toBe('A');
     });
 
     it('← wrappt vom ersten auf den letzten Wein', () => {
-      const { app, dialog } = arrowSetup();
-      dialog.open(WINES[0]);
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-      expect(dialog.wine()?.name).toBe('C');
+      const { app, open } = arrowSetup();
+      open.open(WINES[0]);
+      app.onKeydown(key('ArrowLeft'));
+      expect(open.wine()?.name).toBe('C');
     });
 
-    it('passiert nichts bei leerer Liste', () => {
-      const ctx = setup('loaded', []);
-      const dialog = TestBed.inject(DialogService);
-      ctx.fixture.componentInstance.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      expect(dialog.wine()).toBeNull();
+    it('leere Weinfolge: kein Fehler, kein Panel, kein preventDefault', () => {
+      const { app, open } = arrowSetup([]);
+      const right = key('ArrowRight');
+      const left = key('ArrowLeft');
+      expect(() => {
+        app.onKeydown(right);
+        app.onKeydown(left);
+      }).not.toThrow();
+      expect(open.wine()).toBeNull();
+      expect(right.defaultPrevented).toBe(false);
+      expect(left.defaultPrevented).toBe(false);
     });
 
     it('ignoriert Pfeiltasten in Eingabefeldern', () => {
-      const { app, dialog } = arrowSetup();
-      const input = document.createElement('input');
-      const ev = new KeyboardEvent('keydown', { key: 'ArrowRight' });
-      Object.defineProperty(ev, 'target', { value: input });
+      const { app, open } = arrowSetup();
+      const ev = key('ArrowRight', {}, document.createElement('input'));
       app.onKeydown(ev);
-      expect(dialog.wine()).toBeNull();
+      expect(open.wine()).toBeNull();
+      expect(ev.defaultPrevented).toBe(false);
     });
 
-    it('ignoriert Pfeiltasten mit Modifier', () => {
-      const { app, dialog } = arrowSetup();
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true }));
-      expect(dialog.wine()).toBeNull();
+    it('ignoriert Pfeiltasten mit Ctrl, Meta und Alt', () => {
+      const { app, open } = arrowSetup();
+      for (const mod of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+        const ev = key('ArrowRight', mod);
+        app.onKeydown(ev);
+        expect(ev.defaultPrevented).toBe(false);
+      }
+      expect(open.wine()).toBeNull();
     });
 
-    it('blockiert i/l bei offenem Dialog, während ←/→ navigieren', () => {
-      const { app, dialog } = arrowSetup();
+    it.each(['audio', 'video'])(
+      'ignoriert Pfeiltasten mit %s-Ziel (keine Navigation, kein preventDefault)',
+      (tag) => {
+        const { app, open } = arrowSetup();
+        open.open(WINES[0]);
+        const ev = key('ArrowRight', {}, document.createElement(tag));
+        app.onKeydown(ev);
+        expect(open.wine()?.name).toBe('A');
+        expect(ev.defaultPrevented).toBe(false);
+      },
+    );
+
+    it('ignoriert bereits behandelte Events (defaultPrevented)', () => {
+      const { app, open } = arrowSetup();
+      const ev = key('ArrowRight');
+      ev.preventDefault();
+      app.onKeydown(ev);
+      expect(open.wine()).toBeNull();
+    });
+
+    it('i und l bleiben bei offenem Panel aktiv, l behält den OpenWine', () => {
+      const { app, open } = arrowSetup();
       const fs = TestBed.inject(FilterService);
-      dialog.open(WINES[0]);
+      open.open(WINES[0]);
 
-      // i und l bleiben bei offenem Dialog wirkungslos
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'i' }));
-      expect(fs.infoToggleActive()).toBe(false);
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'l' }));
+      app.onKeydown(key('i'));
+      expect(fs.infoToggleActive()).toBe(true);
+      app.onKeydown(key('l'));
+      expect(fs.viewMode()).toBe('list');
+      expect(open.wine()).toBe(WINES[0]);
+      app.onKeydown(key('l'));
       expect(fs.viewMode()).toBe('grid');
+      expect(open.wine()).toBe(WINES[0]);
 
-      // Pfeiltasten navigieren weiterhin
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      expect(dialog.wine()?.name).toBe('B');
+      app.onKeydown(key('ArrowRight'));
+      expect(open.wine()?.name).toBe('B');
     });
   });
 
-  describe('Escape schließt den WineDetailDialog', () => {
+  describe('Escape schließt das WineDetailPanel', () => {
     const WINES: Wine[] = [{ name: 'A' } as Wine, { name: 'B' } as Wine];
 
     function escSetup() {
       const ctx = setup('loaded', WINES);
-      const dialog = TestBed.inject(DialogService);
+      const open = TestBed.inject(OpenWineService);
       const app = ctx.fixture.componentInstance;
-      return { ...ctx, dialog, app };
+      return { ...ctx, open, app };
     }
 
-    it('Escape schließt den geöffneten Dialog', () => {
-      const { app, dialog } = escSetup();
-      dialog.open(WINES[0]);
-      expect(dialog.wine()?.name).toBe('A');
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(dialog.wine()).toBeNull();
+    it('Escape schließt das Panel und fokussiert den Auslöser', async () => {
+      const { app, open, fixture } = escSetup();
+      const trigger = document.createElement('button');
+      trigger.setAttribute('data-wine-id', String(open.idOf(WINES[0])));
+      document.body.appendChild(trigger);
+      try {
+        open.open(WINES[0]);
+        const ev = key('Escape');
+        app.onKeydown(ev);
+        expect(open.wine()).toBeNull();
+        expect(ev.defaultPrevented).toBe(true);
+
+        TestBed.inject(ApplicationRef).tick();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(trigger);
+      } finally {
+        trigger.remove();
+      }
     });
 
-    it('Escape tut nichts bei geschlossenem Dialog', () => {
-      const { app, dialog } = escSetup();
-      expect(dialog.wine()).toBeNull();
-      app.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(dialog.wine()).toBeNull();
-    });
-
-    it('Escape in einem Eingabefeld schließt den Dialog nicht', () => {
-      const { app, dialog } = escSetup();
-      dialog.open(WINES[0]);
-      const input = document.createElement('input');
-      const ev = new KeyboardEvent('keydown', { key: 'Escape' });
-      Object.defineProperty(ev, 'target', { value: input });
+    it('Escape tut nichts bei geschlossenem Panel', () => {
+      const { app, open } = escSetup();
+      const ev = key('Escape');
       app.onKeydown(ev);
-      expect(dialog.wine()?.name).toBe('A');
+      expect(open.wine()).toBeNull();
+      expect(ev.defaultPrevented).toBe(false);
+    });
+
+    it('Escape in einem Eingabefeld schließt das Panel nicht', () => {
+      const { app, open } = escSetup();
+      open.open(WINES[0]);
+      const ev = key('Escape', {}, document.createElement('input'));
+      app.onKeydown(ev);
+      expect(open.wine()?.name).toBe('A');
+      expect(ev.defaultPrevented).toBe(false);
     });
   });
 });

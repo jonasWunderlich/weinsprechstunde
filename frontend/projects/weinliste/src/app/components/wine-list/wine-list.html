@@ -5,8 +5,22 @@
   @if (showBackButton()) {
   <button class="back-item" type="button" (click)="goBack()">← Zurück</button>
   }
-  @for (wine of visibleWines(); track wine.name + ($index)) {
-  <app-wine-list-item [wine]="wine" (openDetail)="openDetail($event)" />
+  @for (wine of visibleWines(); track wine) {
+  <app-wine-list-item
+    [wine]="wine"
+    [active]="open.isOpen(wine)"
+    [wineId]="open.idOf(wine)"
+    [panelId]="open.panelId(wine)"
+    (toggleDetail)="open.toggle($event)"
+  />
+  @if (open.isOpen(wine)) {
+  <app-wine-detail-panel
+    [wine]="wine"
+    [panelId]="open.panelId(wine)"
+    [titleId]="open.titleId(wine)"
+    (close)="closePanel(wine)"
+  />
+  }
   }
 </div>
 }

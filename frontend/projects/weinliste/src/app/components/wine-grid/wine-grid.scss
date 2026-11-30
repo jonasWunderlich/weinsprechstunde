@@ -28,6 +28,11 @@
   }
 }
 
+/* Panel belegt eine eigene Rasterzeile; kein grid-auto-flow: dense. */
+.wine-grid > app-wine-detail-panel {
+  grid-column: 1 / -1;
+}
+
 .back-tile {
   width: 100%;
   aspect-ratio: 1 / 1;

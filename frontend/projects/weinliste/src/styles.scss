@@ -39,6 +39,11 @@ body {
   padding: 0;
 }
 
+/* Verhindert Spaltenwechsel im Raster, wenn das Panel eine Scrollbar auslöst. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--color-background-main);
   color: var(--text-color-dark);

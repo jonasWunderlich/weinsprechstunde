@@ -1,0 +1,560 @@
+{
+  "pbtResults": {
+    "1.2 Property-Test 1 für `panelAnchorIndex`": {
+      "status": "passed",
+      "lastRunTimestamp": 1794144635078
+    },
+    "2.3 Property-Test 4 für die Filter-Schließregel": {
+      "status": "passed",
+      "lastRunTimestamp": 1794144703629
+    }
+  },
+  "executionHistory": {
+    "1.1 `util/panel-position.ts` anlegen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144479948
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144489915
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144566531
+      }
+    ],
+    "1.2 Property-Test 1 für `panelAnchorIndex`": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144479981
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144578119
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144656335
+      }
+    ],
+    "1.3 Property-Test 2 für `buildGridCells`": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480027
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144663621
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144763365
+      }
+    ],
+    "1.4 `util/wine-nav.ts` anlegen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480056
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144490801
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144567084
+      }
+    ],
+    "2.1 `services/open-wine.service.ts` anlegen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480084
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144491606
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144567740
+      }
+    ],
+    "2.2 Property-Test 3 für den Service": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480115
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144578200
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144656979
+      }
+    ],
+    "2.3 Property-Test 4 für die Filter-Schließregel": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480147
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144663707
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144762748
+      }
+    ],
+    "3.1 Komponente `components/wine-detail-panel/` anlegen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480175
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144492022
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144568273
+      }
+    ],
+    "3.2 Spec `wine-detail-panel.spec.ts` aus der Dialog-Spec ableiten": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480204
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144578248
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144657999
+      }
+    ],
+    "4. Checkpoint - Bausteine prüfen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480232
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145901196
+      }
+    ],
+    "5.1 `WineTileComponent` umbauen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480259
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144777343
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144863887
+      }
+    ],
+    "5.2 `wine-tile.spec.ts` anpassen und Tastatur-Toggle absichern": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480289
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144872330
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144962763
+      }
+    ],
+    "5.4 `WineGridComponent` umbauen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480323
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144872407
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144962874
+      }
+    ],
+    "5.5 `wine-grid.spec.ts` anpassen und erweitern": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480360
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144970309
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145085619
+      }
+    ],
+    "6. Checkpoint - Kachelansicht prüfen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480390
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145901975
+      }
+    ],
+    "7.1 `WineListItemComponent` umbauen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480422
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144777410
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144863975
+      }
+    ],
+    "7.2 `WineListComponent` umbauen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480453
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144872448
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144963682
+      }
+    ],
+    "7.3 `wine-list-item.spec.ts` anpassen und Klick-Toggle absichern": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480484
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144872818
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144964745
+      }
+    ],
+    "7.4 `wine-list.spec.ts` anlegen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480514
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144970639
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145085828
+      }
+    ],
+    "8. Checkpoint - Listenansicht prüfen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480543
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145902954
+      }
+    ],
+    "9.1 `app.ts` und `app.html` auf `OpenWineService` umstellen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480572
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145092798
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145182721
+      }
+    ],
+    "9.2 Scrollen nach Tastaturwechsel in `app.ts`": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480604
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145187472
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145248744
+      }
+    ],
+    "9.3 `app.spec.ts` anpassen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480636
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145252998
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145312993
+      }
+    ],
+    "10. Checkpoint - App-Ebene prüfen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480668
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145903666
+      }
+    ],
+    "11.1 Verwender prüfen und entfernen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480699
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145317712
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145372020
+      }
+    ],
+    "12. Checkpoint - Gesamtabnahme": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480731
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145378831
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145442409
+      }
+    ],
+    "13.1 requirements in `.kiro/specs/weinliste/requirements.md` einfalten": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480759
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145443103
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145609065
+      }
+    ],
+    "13.2 design in `.kiro/specs/weinliste/design.md` einfalten": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480789
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145444134
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145808666
+      }
+    ],
+    "13.3 tasks in `.kiro/specs/weinliste/tasks.md` einfalten": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480817
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145445191
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145808740
+      }
+    ],
+    "13.4 Ordner `.kiro/specs/inline-wine-details/` entfernen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144480848
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145813294
+      },
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145901037
+      }
+    ],
+    "3. `WineDetailPanelComponent` neben dem bestehenden Dialog": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144658055
+      }
+    ],
+    "2. `OpenWineService` neben dem bestehenden `DialogService`": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144762784
+      }
+    ],
+    "1. Reine Funktionen `panel-position.ts` und `wine-nav.ts`": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794144763405
+      }
+    ],
+    "5. WineTile und WineGrid auf Panel und `OpenWineService` umstellen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145085691
+      }
+    ],
+    "7. WineListItem und WineList auf Panel umstellen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145085854
+      }
+    ],
+    "9. App-Ebene: Tastaturkürzel, Fokus, Scrollen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145313035
+      }
+    ],
+    "11. Alten Dialog und `DialogService` entfernen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145372068
+      }
+    ],
+    "13. Spec in `.kiro/specs/weinliste/` einfalten und Ordner entfernen": [
+      {
+        "executionId": "193da868-4c4b-46d7-96fe-d71fa6729853",
+        "chatSessionId": "sess_669268bf-ea3a-4dab-9bf6-6a4cfc7fbedc",
+        "timestamp": 1794145901071
+      }
+    ]
+  }
+}

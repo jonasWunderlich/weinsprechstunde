@@ -1,5 +1,5 @@
 {
-  "import_source": "local",
+  "import_source": "./import",
   "export_path": "./export/data/wines.json",
   "scaffold_mode": true,
   "image_export_dir": "./export/images",
