@@ -65,7 +65,7 @@ interface LabelProvider  { id; read(image: Blob, signal): Promise<LabelResult>; 
 
 ## Feld-Mapping
 
-Regel: Es werden nur leere Felder gefüllt (`null`, fehlend, `""`, `[]`). „Neu“ = Feld wird als zusätzliches Feld im Wein-JSON angelegt (schema-fremd, nicht in `wine-schema.json`, siehe Offene Punkte).
+Regel: Es werden nur leere Felder gefüllt (`null`, fehlend, `""`, `[]`). „Neu“ = Feld wird in `wine-schema.json` ergänzt (Req 14) und erscheint damit in Editor und Weinliste. Übersetzung über feste Tabellen in `translations.ts` (Req 15).
 
 | Wein-Feld | WineAPI (`GET /wines/{id}`) | WineAPI-Suchtreffer | Etikett (Vision) | Hinweis |
 |---|---|---|---|---|
@@ -77,13 +77,13 @@ Regel: Es werden nur leere Felder gefüllt (`null`, fehlend, `""`, `[]`). „Neu
 | `type` | `type` | `type` | Weintyp | auf vorhandene Werte abbilden (Rotwein, Weißwein, Rosé, Schaumwein, Süßwein, Likörwein) |
 | `producer` | `winery.name` | `winery` | Weingut | Schreibweise vom Etikett hat Vorrang |
 | `quality` | `classification` | – | Qualitätsstufe (z. B. „Großes Gewächs“, „Spätlese“) | |
-| `description` | `description` | – | – (nie aus dem Bild ableiten) | englisch, siehe Offene Punkte |
+| `description` | `description` | – | – (nie aus dem Bild ableiten) | bleibt englisch (Req 15.3) |
 | `price` | – | – | – | eigener Kaufpreis, wird nicht gefüllt |
 | `rating` | – | – | – | eigene Bewertung, wird nicht gefüllt |
 | `alcohol` (neu) | `alcoholContent` | – | Alkohol % vol | Zahl |
 | `body` (neu) | `body` | – | – | |
 | `acidity` (neu) | `acidity` | – | – | |
-| `market_price` (neu) | `priceRange` → `{min,max,currency}` | – | – | |
+| `market_price` (neu) | `priceRange` → Text `"12–18 USD"` | – | – | Text, weil das Schema keine Objekte kennt |
 | `pairings` (neu) | `pairings[].food` | – | – | Array |
 | `wineapi_id` (intern) | `id` | `id` | – | |
 | `field_sources` (intern) | – | – | – | Quelle je gefülltem Feld |
@@ -94,14 +94,24 @@ Bei Etikett + WineAPI-Kandidat gewinnt das Etikett für `name`, `year` und `prod
 
 ```
 Arbeitsbild erzeugen (EXIF-Drehung, Benutzer-Drehung, Rechteck, ≤1600 px, JPEG)
-1. WineAPI /identify/image          → wahrscheinlich? fertig
-2. Vision Haiku (strukturiertes JSON) → ggf. /identify/text mit gelesenem Namen → wahrscheinlich? fertig
-3. Vision Sonnet                    → ggf. /identify/text → Ergebnis (wahrscheinlich | unsicher | nicht erkannt)
+1. Vision Haiku (strukturiertes JSON, deutsch) → ggf. /identify/text mit gelesenem Namen → wahrscheinlich? fertig
+2. Vision Sonnet                               → ggf. /identify/text (nur wenn sich der Name geändert hat) → wahrscheinlich? fertig
+3. WineAPI /identify/image (optional, Standard aus) nur ohne gelesenen Namen
+→ Ergebnis (wahrscheinlich | unsicher | nicht erkannt)
 ```
 
 - Einstufung `wahrscheinlich`: Name gelesen UND (Kandidat mit gleichem Jahrgang und Namensähnlichkeit ≥ 0,8 nach Normalisierung ODER Name + ≥ 2 weitere Felder als `sicher` gemeldet). `confidence` der WineAPI wird nicht verwendet.
 - Prompt und Schema der Vision-Stufe übernehmen die Regeln aus dem alten Skript `import_wines_by_wineapi.py` (nichts erfinden, Jahrgang nicht raten, Abfülljahr ≠ Jahrgang, Beschreibung nicht aus dem Bild), ergänzt um ein `sicher`-Flag je Feld. Ausgabe über strukturierte Ausgabe (`output_config.format`).
-- Warteschlange: höchstens 2 Bilder gleichzeitig; bei 429 Pause gemäß `Retry-After` (sonst 30 s).
+- Warteschlange: höchstens 2 Bilder gleichzeitig für Vision; WineAPI-Anfragen seriell mit ≥ 1 s Abstand. 429 der WineAPI schaltet sie für den Rest des Laufs ab (Req 16.4); 429 von Anthropic pausiert gemäß `retry-after`.
+- Kosten (Richtwert): Ein Etikettbild ≈ 1.500 Eingabe-Token. Haiku ≈ 0,0002 $ je Bild, Sonnet ≈ 0,004 $. Der Erstimport von einigen hundert Bildern liegt damit im Cent- bis niedrigen Euro-Bereich. WineAPI: höchstens 1 Textsuche je Bild (+1 Bildsuche, wenn eingeschaltet).
+
+## Kontingent
+
+`WineApiUsage` zählt Anfragen je Kalendermonat in IndexedDB (Schlüssel `JJJJ-MM`). Anzeige in den Einstellungen und vor dem Wizard-Start („dieser Lauf: bis zu n WineAPI-Anfragen“).
+
+## Übersetzung
+
+`translations.ts` enthält feste Tabellen (englisch → deutsch) für `type` (Red → Rotwein, White → Weißwein, Rose/Rosé → Rosé, Sparkling → Schaumwein, Dessert → Süßwein, Fortified → Likörwein), Länder (ISO-Ländernamen), `body`/`acidity` (light → leicht, medium → mittel, full → kräftig, low → niedrig, high → hoch) und häufige Speisen für `pairings`. Unbekannte Werte bleiben englisch und werden markiert. Kein Übersetzungsdienst, keine Kosten.
 - Ergebnisse liegen nur im Speicher, bis der Benutzer übernimmt. Schließt er den Wizard, fragt der Editor nach, ob die Ergebnisse verworfen werden sollen.
 
 ## Übernehmen aus dem Wizard
@@ -117,9 +127,11 @@ Danach einmal `EditorStateService.refresh()`.
 - `ArchiveService.archiveImage/archiveEntry` für „Auswahl archivieren“ (in einer Schleife; Fehler einzeln melden).
 - `editor-output`: Der Editor schreibt bisher nur Schema-Felder. Für neue Felder, `field_sources` und `wineapi_id` braucht es die Vertragsänderung (Req 9, 12).
 
-## Pipeline
+## Pipeline und Weinliste
 
-Nur Export-Feldfilter (Req 10) in `weinlib` (Phase `export`), Standardliste `["wineapi_id", "field_sources"]`. Die Ablage `api-results/` des alten Stands entfällt, deshalb keine Änderung an `collect_json_files`/`collect_image_files`.
+Schemaerweiterung (Req 14): Die Pipeline liest `wine-schema.json` bereits generisch; die Weinliste zeigt Felder schemagesteuert. Zu prüfen ist die Detailansicht der Weinliste (Beschriftungen der neuen Felder) und die Reihenfolge im Editor-Formular.
+
+Export-Feldfilter (Req 10) in `weinlib` (Phase `export`), Standardliste `["wineapi_id", "field_sources"]`. Die Ablage `api-results/` des alten Stands entfällt, deshalb keine Änderung an `collect_json_files`/`collect_image_files`.
 
 ## Testing
 

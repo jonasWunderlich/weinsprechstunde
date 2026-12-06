@@ -7,14 +7,17 @@ Das Feature unterstützt den Benutzer im Editor beim Einpflegen von Weinen, dami
 1. **Formular-Assistent:** Über das Namensfeld eines Weins durchsucht der Benutzer die aktiven Wein-APIs, wählt in einer Trefferliste den passenden Wein und füllt damit leere Felder des Formulars.
 2. **Etiketten-Wizard:** Für Bilder ohne Daten (und Weine ohne Namen) erkennt der Editor den Wein über das Etikett. Der Benutzer wählt eine Teilmenge aus, bereitet die Bilder bei Bedarf vor (drehen, Etikett markieren), prüft das Ergebnis als Liste und übernimmt die bestätigten Weine als JSON neben dem Bild. Der Wizard lässt sich auch für einen einzelnen Wein starten.
 
-Die Erkennung arbeitet gestuft: zuerst günstig (WineAPI-Bildsuche, dann ein kleines Vision-Modell), erst bei unsicherem Ergebnis ein stärkeres Vision-Modell. Das vom Etikett gelesene Ergebnis reicht für einen Vorschlag; eine Bestätigung durch eine Wein-API ist nicht nötig. Nichts wird ohne Bestätigung durch den Benutzer geschrieben.
+Die Erkennung arbeitet gestuft: zuerst das sehr günstige Vision-Modell Claude Haiku, erst bei unsicherem Ergebnis das stärkere Claude Sonnet. Die WineAPI (nur freier Schlüssel mit unbekanntem Kontingent) wird sparsam genutzt: eine Textsuche zum Anreichern, die Bildsuche nur als letzte Stufe. Das vom Etikett gelesene Ergebnis reicht für einen Vorschlag; eine Bestätigung durch eine Wein-API ist nicht nötig. Nichts wird ohne Bestätigung durch den Benutzer geschrieben.
 
 Diese Fassung ersetzt den Stand vom 30.11.2026. Entfallen sind die Ablage der Rohantworten unter `api-results/` und die Statusverwaltung aus `ideas.md` (nicht gesucht / gefunden / bestätigt …): Der Benutzer entscheidet im Editor, was übernommen wird. Die Herkunft jedes übernommenen Werts wird stattdessen im internen Feld `field_sources` festgehalten.
 
-Nicht Teil dieses Features: Bedienung auf dem Handy, automatische Massensuche ohne Benutzerauswahl, ein lokaler Proxy, Änderungen an Weinliste, deploy-ftp und shared.
+Die neuen Felder aus dem Feld-Mapping werden Teil von `wine-schema.json` und erscheinen damit im Editor und in der Weinliste. Englische API-Werte werden kostenlos über feste Übersetzungstabellen übersetzt.
+
+Nicht Teil dieses Features: Bedienung auf dem Handy, automatische Massensuche ohne Benutzerauswahl, ein lokaler Proxy, Änderungen an deploy-ftp und shared über das Schema hinaus.
 
 Betroffene Domänen und Verträge (Details dort, hier nur Verweise):
 - Domäne editor: #[[file:.kiro/specs/editor/requirements.md]]
+- Domäne weinliste: #[[file:.kiro/specs/weinliste/requirements.md]]
 - Domäne pipeline: #[[file:.kiro/specs/pipeline/requirements.md]]
 - Vertrag import-format (1.1.0 → 1.2.0): #[[file:.kiro/specs/contracts/import-format.md]]
 - Vertrag editor-output (1.1.0 → 1.2.0): #[[file:.kiro/specs/contracts/editor-output.md]]
@@ -133,7 +136,7 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 #### Acceptance Criteria
 
-1. THE Etiketten-Wizard SHALL je Bild die Stufen in dieser Reihenfolge ausführen und abbrechen, sobald ein Ergebnis `wahrscheinlich` ist: (1) WineAPI `POST /identify/image`, (2) Vision-Standardmodell, (3) Vision-Fallbackmodell. Nicht aktive oder nicht nutzbare Provider werden übersprungen.
+1. THE Etiketten-Wizard SHALL je Bild die Stufen in dieser Reihenfolge ausführen und abbrechen, sobald ein Ergebnis `wahrscheinlich` ist: (1) Vision-Standardmodell (Haiku), (2) Vision-Fallbackmodell (Sonnet), (3) WineAPI `POST /identify/image`, nur wenn die Stufen 1 und 2 keinen Namen gelesen haben und die Stufe im Wizard eingeschaltet ist. Nicht aktive oder nicht nutzbare Provider werden übersprungen.
 2. THE Vision-Stufen SHALL die Etikettfelder als strukturiertes JSON gemäß FieldMapping lesen, keine Werte erfinden, keinen Jahrgang raten und unlesbare Felder als `null` liefern.
 3. WHEN eine Vision-Stufe einen Namen gelesen hat und WineAPI aktiv ist, THE Etiketten-Wizard SHALL mit dem gelesenen Namen einmal `POST /identify/text` senden und einen passenden Kandidaten zuordnen, wenn Name und Jahrgang übereinstimmen.
 4. THE Etiketten-Wizard SHALL ein Ergebnis als `wahrscheinlich` einstufen, wenn ein Name gelesen wurde und entweder ein Kandidat mit gleichem Jahrgang und ähnlichem Namen zugeordnet ist oder das Vision-Modell den Namen und mindestens zwei weitere Felder als sicher lesbar meldet; sonst `unsicher`, ohne Namen `nicht erkannt`.
@@ -194,7 +197,7 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 1. THE Verträge import-format, editor-output und export-format SHALL auf 1.2.0 angehoben werden, mit datiertem Changelog-Eintrag; der contracts-index SHALL die neuen Versionen ausweisen.
 2. THE Vertrag editor-output SHALL als Invariante festhalten, dass kein API-Schlüssel in einer Datei im Import_Ordner landet und der Editor beim Übernehmen keine bestehende JSON-Datei ersetzt.
-3. THE Maintainer SHALL vermerken, dass weinliste und deploy-ftp (export-format) geprüft wurden und keine Auswirkung besteht und shared unverändert bleibt.
+3. THE Maintainer SHALL vermerken, dass deploy-ftp (export-format) geprüft wurde und keine Auswirkung besteht, dass weinliste nur durch die Schemaerweiterung (Req 14) betroffen ist und shared unverändert bleibt.
 4. THE Golden Fixtures SHALL `field_sources` und `wineapi_id` in mindestens einem Import-Fixture enthalten und in `fixtures/export/wines.json` in keinem Eintrag.
 
 ### Requirement 13: Qualität und Tests [editor, pipeline]
@@ -206,9 +209,42 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 3. [editor] THE Tests SHALL prüfen, dass kein Schlüssel in Meldungen, Wein-JSON oder geschriebenen Dateien vorkommt.
 4. [editor] THE WineEditorApp SHALL alle neuen Buttons mit zugänglichem Namen versehen und Fokus nach Suche/Fehler auf Trefferliste bzw. Meldung setzen.
 
+### Requirement 14: Neue Felder in Schema, Editor und Weinliste [editor, weinliste, Vertrag]
+
+**User Story:** Als Benutzer möchte ich die zusätzlichen Angaben aus der API auch im Editor bearbeiten und in der Weinliste sehen.
+
+#### Acceptance Criteria
+
+1. [Vertrag] THE `wine-schema.json` SHALL um die Felder `alcohol` (number, `decimals` 1, `filter_type` `range`), `body` (text, `dropdown`), `acidity` (text, `dropdown`), `market_price` (text, kein Filter) und `pairings` (multi-value, `multi-select`) erweitert werden, alle mit `default_filter: false`.
+2. [editor] THE WineEditor SHALL die neuen Felder wie alle Schema-Felder im Formular anzeigen und speichern.
+3. [weinliste] THE Weinliste SHALL die neuen Felder in der Detailansicht anzeigen, wenn sie gesetzt sind, und ihre Filter wie bei bestehenden Feldern anbieten.
+4. [pipeline] THE ImportScript SHALL die neuen Felder in `wines.json` exportieren; bei `scaffold_mode=true` werden fehlende als `null` ergänzt.
+5. [Vertrag] THE Verträge import-format und export-format SHALL die Schemaerweiterung im Changelog nennen; weinliste ist dabei Konsument mit Auswirkung (Anzeige und Filter).
+
+### Requirement 15: Übersetzung der API-Werte [editor]
+
+**User Story:** Als Benutzer möchte ich deutsche Werte, ohne dafür zu bezahlen.
+
+#### Acceptance Criteria
+
+1. THE WineEditorApp SHALL englische Werte für `type`, `country`, `body`, `acidity` und `pairings` beim Übernehmen über feste Übersetzungstabellen ins Deutsche übertragen; unbekannte Werte SHALL unverändert übernommen und in der Zusammenfassung markiert werden.
+2. THE Vision-Stufen SHALL ihre Felder direkt auf Deutsch liefern (Vorgabe im Prompt, keine Zusatzkosten).
+3. THE WineEditorApp SHALL `description` aus der WineAPI unverändert (englisch) übernehmen; eine kostenpflichtige Übersetzung findet nicht statt.
+4. FOR ALL Werte einer Übersetzungstabelle SHALL die Übersetzung deterministisch und idempotent sein (Property-Test).
+
+### Requirement 16: Sparsamer Umgang mit dem WineAPI-Kontingent [editor]
+
+**User Story:** Als Benutzer mit freiem WineAPI-Schlüssel möchte ich den großen Erstimport schaffen, ohne das Kontingent unbemerkt aufzubrauchen.
+
+#### Acceptance Criteria
+
+1. THE WineEditorApp SHALL die Anzahl der WineAPI-Anfragen je Kalendermonat lokal im Browser zählen und in den Einstellungen anzeigen.
+2. THE Etiketten-Wizard SHALL vor dem Start anzeigen, wie viele WineAPI-Anfragen der Lauf höchstens braucht, und einen Schalter „WineAPI im Wizard nutzen“ (Standard an) sowie „Bildsuche der WineAPI als letzte Stufe“ (Standard aus) anbieten.
+3. THE Etiketten-Wizard SHALL WineAPI-Anfragen mit mindestens 1 Sekunde Abstand senden.
+4. WHEN die WineAPI mit 429 antwortet, THE Etiketten-Wizard SHALL die WineAPI für den Rest des Laufs abschalten, mit den Vision-Stufen weiterarbeiten und den Hinweis „WineAPI-Limit erreicht, Rest nur per Etikett erkannt“ zeigen.
+5. THE Formular-Assistent SHALL Detailabrufe (`GET /wines/{id}`) nur beim Aufklappen oder Übernehmen eines Kandidaten senden und je Sitzung zwischenspeichern.
+
 ## Offene Punkte
 
 1. **vinofyi:** CORS und Abdeckung konkreter Flaschen in der Chrome-Konsole testen; bis dahin ist der Provider vorgesehen, aber standardmäßig aus.
-2. **Neue Felder:** Sollen die zusätzlichen Felder (z. B. Alkohol, Körper, Speiseempfehlung) auch in `wine-schema.json` und damit in Weinliste und Filter erscheinen? Bis zur Entscheidung landen sie nur im Wein-JSON.
-3. **Limits:** WineAPI-Kontingent im Dashboard prüfen. Falls großzügig, kann eine automatische Suche beim Tippen (Debounce) nachgerüstet werden; derzeit nur auf Klick.
-4. **Sprache:** WineAPI liefert englische Werte (Typ, Land, Beschreibung). Übersetzen oder so übernehmen?
+2. **Limits:** Freier WineAPI-Schlüssel, genaues Kontingent unbekannt. Entschieden: Suche nur auf Klick, kein Debounce (Req 2.4, 16).
