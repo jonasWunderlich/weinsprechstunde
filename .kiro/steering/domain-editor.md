@@ -18,3 +18,5 @@ Scope: `frontend/projects/editor/**`. Nicht lesen: weinliste, pipeline, deploy-f
 - #[[file:.kiro/specs/editor/requirements.md]]
 - #[[file:.kiro/specs/editor/design.md]]
 - #[[file:.kiro/specs/editor/tasks.md]]
+- #[[file:.kiro/specs/wineapi-search/requirements.md]] (Formular-Assistent, Etiketten-Wizard)
+- #[[file:.kiro/specs/wineapi-search/design.md]]

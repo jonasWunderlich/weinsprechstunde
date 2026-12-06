@@ -29,7 +29,7 @@ These are some ideas i want to add step by step to the requirements/design/tasks
 
 ## Editor
 
-- Api anbinden: wineapi.io und/oder vinofyi.com. Möglichst vollständingen Datensatz in eine lokale Datenbank/Textdatei ablegen. Die ReferenzId ist das name field in der json file des weins. Im Editor das gefundene Ergebnis im Formular anzeigen. Mit einem Button kann getoggelt werden ob der Datensatz korrekt ist. Zustand ist nichtgesucht/nichtgefunden/gefunden/bestätigt/alsfalschmarkiert. Die Api-Suche erfolgt für alle weine mit dem wert nichtgesucht & alsfalschmarkiert.
+- ~~Api anbinden: wineapi.io und/oder vinofyi.com. Möglichst vollständingen Datensatz in eine lokale Datenbank/Textdatei ablegen. Die ReferenzId ist das name field in der json file des weins. Im Editor das gefundene Ergebnis im Formular anzeigen. Mit einem Button kann getoggelt werden ob der Datensatz korrekt ist. Zustand ist nichtgesucht/nichtgefunden/gefunden/bestätigt/alsfalschmarkiert. Die Api-Suche erfolgt für alle weine mit dem wert nichtgesucht & alsfalschmarkiert.~~ Erledigt 06.12.2026 als Spec wineapi-search (Formular-Assistent + Etiketten-Wizard im Editor), Status-Modell entfallen.
 - Feld Hide um einen Wein zu verstecken. Damit wird er nicht mit exportiert
 - Tags für verschiedenste Charaktereigenschaften ergänzen oder weitere Attribute ergänzen die sich aus den API responses auslesen lassen.
 - Formular etwas kompakter bauen. Zweispalten Layout

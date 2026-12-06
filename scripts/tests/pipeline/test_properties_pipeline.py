@@ -235,7 +235,11 @@ def test_property_7_json_roundtrip(tmp_path, wines):
 @settings(max_examples=100, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(
     extra=st.dictionaries(
-        keys=st.text(min_size=1, max_size=10).filter(lambda k: k not in field_names and k != "tasting_date"),
+        keys=st.text(min_size=1, max_size=10).filter(
+            lambda k: k not in field_names
+            and k != "tasting_date"
+            and k not in wi.DEFAULT_EXPORT_EXCLUDE_FIELDS  # interne Felder werden absichtlich gefiltert
+        ),
         values=st.one_of(st.text(max_size=10), st.integers(), st.lists(st.integers(), max_size=3)),
         min_size=1,
         max_size=5,
