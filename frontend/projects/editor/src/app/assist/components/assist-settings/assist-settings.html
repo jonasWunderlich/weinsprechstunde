@@ -1,0 +1,112 @@
+@if (ui.settingsOpen()) {
+  <div class="settings__backdrop" (click)="close()"></div>
+  <section
+    #dialog
+    class="settings"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="assist-settings-title"
+    tabindex="-1"
+    (keydown.escape)="close()"
+    data-testid="assist-settings"
+  >
+    <header class="settings__header">
+      <h2 id="assist-settings-title">API-Einstellungen</h2>
+      <button type="button" (click)="close()" aria-label="Schließen">×</button>
+    </header>
+
+    <fieldset>
+      <legend>Schlüssel</legend>
+      <p class="settings__note">
+        Schlüssel bleiben nur in diesem Browser gespeichert und werden nie in Dateien geschrieben.
+      </p>
+      @for (k of keyRows; track k.id) {
+        @let name = k.id;
+        <div class="settings__key">
+          <label [for]="'key-' + k.id">{{ k.label }}</label>
+          <span class="settings__state" [attr.data-testid]="'key-state-' + k.id">
+            {{ keys.has(name) ? 'hinterlegt (••••••)' : 'nicht hinterlegt' }}
+          </span>
+          <input
+            [id]="'key-' + k.id"
+            type="password"
+            autocomplete="off"
+            [value]="drafts()[name]"
+            (input)="setDraft(name, $any($event.target).value)"
+            (keydown.enter)="saveKey(name)"
+            [placeholder]="keys.has(name) ? 'Neuen Schlüssel eingeben …' : 'Schlüssel eingeben …'"
+          />
+          <button type="button" (click)="saveKey(name)" [disabled]="drafts()[name].trim() === ''">Speichern</button>
+          @if (keys.has(name)) {
+            <button type="button" (click)="clearKey(name)">Entfernen</button>
+          }
+          @if (messages()[name]; as m) {
+            <span class="settings__msg" role="status">{{ m }}</span>
+          }
+        </div>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>Suche am Namensfeld</legend>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="settings.isActive('wineapi')"
+          (change)="toggleProvider('wineapi', $any($event.target).checked)"
+        />
+        WineAPI
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="settings.isActive('vinofyi')"
+          (change)="toggleProvider('vinofyi', $any($event.target).checked)"
+        />
+        vinofyi (kostenlos, ohne Schlüssel)
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Etiketten-Wizard</legend>
+      <label>
+        Modell zuerst
+        <input
+          type="text"
+          [value]="settings.settings().visionModel"
+          [placeholder]="defaultVision"
+          (change)="setModel('visionModel', $any($event.target).value)"
+        />
+      </label>
+      <label>
+        Modell bei unsicherem Ergebnis
+        <input
+          type="text"
+          [value]="settings.settings().fallbackModel"
+          [placeholder]="defaultFallback"
+          (change)="setModel('fallbackModel', $any($event.target).value)"
+        />
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="settings.settings().wizardUseWineApi"
+          (change)="setFlag('wizardUseWineApi', $any($event.target).checked)"
+        />
+        WineAPI zum Abgleich nutzen (Textsuche mit dem gelesenen Namen)
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="settings.settings().wizardWineApiImage"
+          (change)="setFlag('wizardWineApiImage', $any($event.target).checked)"
+        />
+        WineAPI-Bildsuche, wenn kein Name lesbar ist (verbraucht Kontingent)
+      </label>
+    </fieldset>
+
+    <p class="settings__usage" data-testid="wineapi-usage">
+      WineAPI-Anfragen in diesem Monat (dieser Browser): {{ usage.count() }}
+    </p>
+  </section>
+}

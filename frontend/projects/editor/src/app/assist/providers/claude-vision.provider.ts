@@ -1,5 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+
+type Sdk = typeof import('@anthropic-ai/sdk');
+
+/** Das SDK wird erst beim ersten Lesen geladen (hält das Start-Bundle klein). */
+let sdkPromise: Promise<Sdk> | null = null;
+function loadSdk(): Promise<Sdk> {
+  sdkPromise ??= import('@anthropic-ai/sdk');
+  return sdkPromise;
+}
 import { ApiKeyStore } from '../api-key-store';
 import { MappedWine } from '../assist.model';
 import { parseVintage } from '../field-mapping';
@@ -66,8 +75,9 @@ export class ClaudeVisionProvider {
   }
 
   /** Erzeugt den SDK-Client; in Tests überschreibbar. */
-  createClient(apiKey: string): Pick<Anthropic, 'messages'> {
-    return new Anthropic({
+  async createClient(apiKey: string): Promise<Pick<Anthropic, 'messages'>> {
+    const { default: AnthropicClient } = await loadSdk();
+    return new AnthropicClient({
       apiKey,
       dangerouslyAllowBrowser: true,
       maxRetries: 1,
@@ -81,7 +91,8 @@ export class ClaudeVisionProvider {
     const data = await blobToBase64(image);
     let response: Anthropic.Message;
     try {
-      response = await this.createClient(key).messages.create(
+      const client = await this.createClient(key);
+      response = await client.messages.create(
         {
           model,
           max_tokens: 4000,
@@ -99,7 +110,7 @@ export class ClaudeVisionProvider {
         { signal },
       );
     } catch (err) {
-      throw mapSdkError(err, signal);
+      throw mapSdkError(err, await loadSdk().catch(() => null), signal);
     }
     if (response.stop_reason === 'refusal') throw new ProviderError('anthropic', 'format');
     const text = response.content
@@ -147,8 +158,11 @@ export function parseLabel(raw: unknown): LabelRead {
   return { fields, sure };
 }
 
-function mapSdkError(err: unknown, signal?: AbortSignal): ProviderError {
+export function mapSdkError(err: unknown, sdk: Sdk | null, signal?: AbortSignal): ProviderError {
   if (signal?.aborted) return new ProviderError('anthropic', 'aborted');
+  if (err instanceof ProviderError) return err;
+  if (!sdk) return new ProviderError('anthropic', 'network');
+  const Anthropic = sdk.default;
   if (err instanceof Anthropic.APIConnectionTimeoutError) return new ProviderError('anthropic', 'timeout');
   if (err instanceof Anthropic.APIConnectionError) return new ProviderError('anthropic', 'network');
   if (err instanceof Anthropic.APIError) {

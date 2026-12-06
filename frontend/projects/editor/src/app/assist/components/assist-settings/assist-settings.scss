@@ -1,0 +1,65 @@
+.settings__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 40;
+}
+
+.settings {
+  position: fixed;
+  top: 5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  z-index: 41;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+.settings__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+fieldset {
+  border: 1px solid #e4dcd6;
+  border-radius: 6px;
+  margin: 0.8rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.settings__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+
+  label {
+    min-width: 11rem;
+    font-weight: 600;
+  }
+
+  input {
+    flex: 1 1 12rem;
+  }
+}
+
+.settings__state,
+.settings__msg,
+.settings__note,
+.settings__usage {
+  font-size: 0.8rem;
+  color: #6b5d55;
+}

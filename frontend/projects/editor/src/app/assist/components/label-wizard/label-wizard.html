@@ -1,0 +1,286 @@
+@if (wizard.isOpen()) {
+  <div class="wiz__backdrop"></div>
+  <section
+    #dialog
+    class="wiz"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wiz-title"
+    tabindex="-1"
+    (keydown.escape)="wizard.step() !== 'erkennung' && close()"
+    data-testid="label-wizard"
+  >
+    <header class="wiz__header">
+      <h2 id="wiz-title">Etiketten erkennen</h2>
+      <ol class="wiz__steps" aria-label="Schritte">
+        @for (s of ['auswahl', 'vorbereitung', 'erkennung', 'ergebnis', 'fertig']; track s) {
+          @if (!(wizard.single() && s === 'auswahl')) {
+            <li [class.wiz__steps--active]="wizard.step() === s">{{ s }}</li>
+          }
+        }
+      </ol>
+      <button type="button" (click)="close()" [disabled]="wizard.step() === 'erkennung'" aria-label="Schließen">×</button>
+    </header>
+
+    @if (wizard.notice(); as n) {
+      <p class="wiz__notice" role="status">{{ n }}</p>
+    }
+    @if (!keys.hasAnthropicKey()) {
+      <p class="wiz__notice">
+        Für das Lesen der Etiketten fehlt der Claude-Schlüssel.
+        <button type="button" class="wiz__link" (click)="openSettings()">API-Einstellungen</button>
+      </p>
+    }
+
+    @switch (wizard.step()) {
+      <!-- ── Auswahl (Req 5) ── -->
+      @case ('auswahl') {
+        @if (wizard.items().length === 0) {
+          <p class="wiz__empty">Keine Bilder ohne Daten gefunden.</p>
+        } @else {
+          <div class="wiz__toolbar">
+            <span>{{ wizard.selectedItems().length }} von {{ wizard.items().length }} ausgewählt</span>
+            <button type="button" (click)="wizard.selectAll(true)">Alle</button>
+            <button type="button" (click)="wizard.selectAll(false)">Keine</button>
+            <button
+              type="button"
+              class="wiz__danger"
+              [disabled]="wizard.selectedItems().length === 0 || wizard.busy()"
+              (click)="archive()"
+              data-testid="wizard-archive"
+            >
+              {{ confirmArchive() ? 'Wirklich ' + wizard.selectedItems().length + ' archivieren?' : 'Auswahl archivieren' }}
+            </button>
+            @if (confirmArchive()) {
+              <button type="button" (click)="confirmArchive.set(false)">Abbrechen</button>
+            }
+          </div>
+          <p class="wiz__note">Klick wählt aus oder ab, Umschalt+Klick wählt einen Bereich.</p>
+          <ul class="wiz__grid">
+            @for (item of wizard.items(); track item.id) {
+              <li>
+                <button
+                  type="button"
+                  class="wiz__tile"
+                  [class.wiz__tile--on]="wizard.selected().has(item.id)"
+                  [attr.aria-pressed]="wizard.selected().has(item.id)"
+                  (click)="onTileClick(item, $event)"
+                >
+                  <app-entry-thumbnail [path]="item.image.path" [alt]="item.image.name" [maxSize]="200" />
+                  <span class="wiz__tile-name">{{ item.entry ? '(Wein ohne Namen) ' : '' }}{{ item.image.name }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+          @let est = wizard.estimate();
+          <p class="wiz__estimate" data-testid="wizard-estimate">
+            Höchstens {{ est.claude }} Claude-Anfragen (≈ {{ est.dollars.toFixed(2) }} $) und
+            {{ est.wineApi }} WineAPI-Anfragen für {{ est.images }} Bilder.
+          </p>
+          <div class="wiz__actions">
+            <button type="button" (click)="toPreparation()" [disabled]="wizard.selectedItems().length === 0">
+              Weiter: Bilder vorbereiten
+            </button>
+            <button type="button" class="wiz__primary" (click)="start()" [disabled]="wizard.selectedItems().length === 0">
+              Erkennung starten
+            </button>
+          </div>
+        }
+      }
+
+      <!-- ── Vorbereitung (Req 6) ── -->
+      @case ('vorbereitung') {
+        @if (prepItem(); as item) {
+          <p class="wiz__note">
+            Optional: Bild drehen oder einen Rahmen um das Etikett ziehen. Das Original bleibt unverändert.
+          </p>
+          <div class="wiz__prep-nav">
+            <button type="button" (click)="prev()" [disabled]="prepIndex() === 0">‹</button>
+            <span>Bild {{ prepIndex() + 1 }} von {{ wizard.selectedItems().length }}: {{ item.image.name }}</span>
+            <button type="button" (click)="next()" [disabled]="prepIndex() >= wizard.selectedItems().length - 1">›</button>
+            <button type="button" (click)="rotate(item)">Drehen ↻</button>
+            @if (item.crop) {
+              <button type="button" (click)="clearCrop(item)">Rahmen entfernen</button>
+            }
+          </div>
+          <div
+            class="wiz__stage"
+            (pointerdown)="onPointerDown($event)"
+            (pointermove)="onPointerMove($event)"
+            (pointerup)="onPointerUp(item)"
+          >
+            @if (prepUrl(); as url) {
+              <img [src]="url" [alt]="item.image.name" draggable="false" />
+              @if (shownCrop(item); as c) {
+                <div
+                  class="wiz__crop"
+                  [style.left]="pct(c.x)"
+                  [style.top]="pct(c.y)"
+                  [style.width]="pct(c.w)"
+                  [style.height]="pct(c.h)"
+                ></div>
+              }
+            } @else {
+              <p class="wiz__note">Bild wird geladen …</p>
+            }
+          </div>
+        }
+        <div class="wiz__actions">
+          @if (!wizard.single() && wizard.results().length === 0) {
+            <button type="button" (click)="wizard.step.set('auswahl')">Zurück</button>
+          }
+          <button type="button" class="wiz__primary" (click)="start()">Erkennung starten</button>
+        </div>
+      }
+
+      <!-- ── Erkennung (Req 7) ── -->
+      @case ('erkennung') {
+        <p role="status" aria-live="polite" data-testid="wizard-progress">
+          {{ wizard.done() }} von {{ wizard.results().length }} Bildern erkannt
+        </p>
+        <progress [value]="wizard.done()" [max]="wizard.results().length"></progress>
+        @if (pauseText(); as p) {
+          <p class="wiz__notice">{{ p }}</p>
+        }
+        <div class="wiz__actions">
+          <button type="button" (click)="wizard.cancel()">Abbrechen</button>
+        </div>
+      }
+
+      <!-- ── Ergebnis (Req 8) ── -->
+      @case ('ergebnis') {
+        <ul class="wiz__results">
+          @for (r of wizard.results(); track r.item.id) {
+            <li class="wiz__result" [attr.data-testid]="'wizard-result-' + r.item.image.name">
+              <label class="wiz__check">
+                <input
+                  type="checkbox"
+                  [checked]="r.checked"
+                  [disabled]="!r.recognition"
+                  (change)="wizard.setChecked(r.item.id, $any($event.target).checked)"
+                  [attr.aria-label]="'Übernehmen: ' + r.item.image.name"
+                />
+              </label>
+              <app-entry-thumbnail [path]="r.item.image.path" [alt]="r.item.image.name" [maxSize]="160" />
+              <div class="wiz__result-body">
+                <div class="wiz__result-head">
+                  <span class="wiz__verdict" [class]="'wiz__verdict wiz__verdict--' + verdictClass(r)">{{ verdictOf(r) }}</span>
+                  <span class="wiz__file">{{ r.item.image.name }}</span>
+                  @if (r.item.entry) {
+                    <span class="wiz__file">(ergänzt bestehenden Eintrag)</span>
+                  }
+                </div>
+                @if (r.error) {
+                  <p class="wiz__error">{{ r.error }}</p>
+                }
+                @if (r.recognition) {
+                  <div class="wiz__edit">
+                    @for (f of editable; track f) {
+                      <label>
+                        {{ labels[f] }}
+                        <input
+                          type="text"
+                          [value]="fieldValue(r, f)"
+                          (change)="wizard.edit(r.item.id, f, $any($event.target).value)"
+                        />
+                        @if (sourceOf(r, f)) {
+                          <small>{{ sourceOf(r, f) }}</small>
+                        }
+                      </label>
+                    }
+                  </div>
+                  @if (r.recognition.candidates.length > 0) {
+                    <label class="wiz__candidate">
+                      Katalogtreffer
+                      <select (change)="chooseIndex(r, $any($event.target).value)">
+                        <option value="-1" [selected]="chosenIndex(r) === -1">keiner (nur Etikett)</option>
+                        @for (c of r.recognition.candidates; track $index) {
+                          <option [value]="$index" [selected]="chosenIndex(r) === $index">{{ candidateLabel(c) }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                  @if (otherFields(r).length > 0) {
+                    <dl class="wiz__fields">
+                      @for (o of otherFields(r); track o.field) {
+                        <dt>{{ labels[o.field] }}</dt>
+                        <dd>{{ o.value }} <small>{{ o.source }}</small></dd>
+                      }
+                    </dl>
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        <div class="wiz__actions">
+          @if (retryable().length > 0) {
+            <button type="button" (click)="retry(retryable().map(r => r.item.id))">
+              {{ retryable().length }} unsichere erneut erkennen …
+            </button>
+          }
+          <label class="wiz__reviewed">
+            <input
+              type="checkbox"
+              [checked]="reviewed()"
+              (change)="reviewed.set($any($event.target).checked)"
+              data-testid="wizard-reviewed"
+            />
+            Ich habe die Liste geprüft
+          </label>
+          <button
+            type="button"
+            class="wiz__primary"
+            [disabled]="!canApply()"
+            (click)="apply()"
+            data-testid="wizard-apply"
+          >
+            Erkennungen übernehmen ({{ wizard.checkedCount() }})
+          </button>
+        </div>
+      }
+
+      <!-- ── Fertig ── -->
+      @case ('fertig') {
+        @if (wizard.summary(); as s) {
+          <p role="status" data-testid="wizard-summary">
+            {{ s.created }} Weine angelegt, {{ s.completed }} ergänzt.
+          </p>
+          @if (s.skipped.length) {
+            <p>Übersprungen:</p>
+            <ul>
+              @for (m of s.skipped; track m) {
+                <li>{{ m }}</li>
+              }
+            </ul>
+          }
+          @if (s.errors.length) {
+            <p class="wiz__error">Fehler:</p>
+            <ul>
+              @for (m of s.errors; track m) {
+                <li>{{ m }}</li>
+              }
+            </ul>
+          }
+        }
+        <div class="wiz__actions">
+          <button type="button" class="wiz__primary" (click)="close()">Schließen</button>
+        </div>
+      }
+    }
+
+    @if (showPrivacy()) {
+      <div class="wiz__privacy" role="alertdialog" aria-labelledby="wiz-privacy-title">
+        <h3 id="wiz-privacy-title">Hinweis</h3>
+        <p>
+          Die ausgewählten Bilder werden zum Lesen an Anthropic (Claude) geschickt, gelesene Namen
+          zum Abgleich an WineAPI und vinofyi. Je nach Einstellung geht das Bild auch an WineAPI.
+        </p>
+        <div class="wiz__actions">
+          <button type="button" (click)="showPrivacy.set(false)">Abbrechen</button>
+          <button type="button" class="wiz__primary" (click)="acceptPrivacy()">Verstanden, starten</button>
+        </div>
+      </div>
+    }
+  </section>
+}

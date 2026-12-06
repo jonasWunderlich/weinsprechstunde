@@ -151,6 +151,7 @@
           "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/editor",
+            "allowedCommonJsDependencies": ["standardwebhooks"],
             "browser": "projects/editor/src/main.ts",
             "tsConfig": "projects/editor/tsconfig.app.json",
             "inlineStyleLanguage": "scss",

@@ -35,7 +35,15 @@
         Aktualisieren
       }
     </button>
+    <button type="button" class="editor-shell__assist" (click)="wizard.openAll()" data-testid="open-wizard">
+      Etiketten erkennen
+    </button>
+    <button type="button" class="editor-shell__assist" (click)="assistUi.openSettings()" data-testid="open-assist-settings">
+      API-Einstellungen
+    </button>
   </header>
+  <app-assist-settings />
+  <app-label-wizard />
 
   @if (state.error(); as err) {
     <p class="editor-shell__error" role="alert">Fehler beim Laden: {{ err }}</p>

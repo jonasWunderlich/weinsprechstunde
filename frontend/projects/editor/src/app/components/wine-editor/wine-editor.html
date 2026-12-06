@@ -71,6 +71,11 @@
         [large]="true"
       />
     }
+    @if (canRecognize()) {
+      <button type="button" class="wine-editor__recognize" (click)="recognizeLabel()" data-testid="recognize-label">
+        Etikett erkennen
+      </button>
+    }
 
     <!-- Speicherstatus-Indikator (Req 17.23/17.24/17.25) — nur für angelegte Einträge. -->
     @let s = saveState();
@@ -190,6 +195,9 @@
         <div class="wine-editor__field" [attr.data-field]="field.schema.field">
           <label class="wine-editor__label" [attr.for]="'wine-editor-' + field.schema.field">
             {{ field.schema.field }}
+            @if (sourceBadge(field.schema.field); as b) {
+              <span class="wine-editor__source" [title]="b.title" [attr.data-testid]="'source-' + field.schema.field">{{ b.label }}</span>
+            }
           </label>
 
           @switch (field.kind) {
@@ -256,7 +264,7 @@
                   [attr.list]="listId(field.schema.field)"
                   [disabled]="isFieldLocked(field.schema.field)"
                 [readonly]="loading()"
-                  placeholder="Rebsorte hinzufügen …"
+                  [placeholder]="chipPlaceholder(field)"
                   (keydown.enter)="
                     addChip(field.schema.field, $any($event.target).value);
                     $any($event.target).value = '';
@@ -385,6 +393,7 @@
                   [value]="value(field.schema.field)"
                   placeholder="Neuen Namen eingeben oder bestehenden bildlosen Wein wählen …"
                   (input)="onProvisionalNameInput(field, $any($event.target).value)"
+                  (keydown)="onNameKeydown($event)"
                   data-testid="provisional-name-input"
                 />
                 <datalist [id]="listId(field.schema.field)">
@@ -430,6 +439,7 @@
                   [disabled]="isFieldLocked(field.schema.field)"
                 [readonly]="loading()"
                   (input)="onInput(field, $any($event.target).value)"
+                  (keydown)="field.schema.field === 'name' && onNameKeydown($event)"
                 />
                 @if (field.suggestions.length > 0) {
                   <datalist [id]="listId(field.schema.field)">
@@ -440,6 +450,15 @@
                 }
               }
             }
+          }
+          @if (field.schema.field === 'name') {
+            <app-assist-panel
+              [entryKey]="assistKey()"
+              [name]="value('name')"
+              [wine]="assistWine()"
+              [disabled]="loading()"
+              (apply)="onAssistApply($event)"
+            />
           }
         </div>
       }
