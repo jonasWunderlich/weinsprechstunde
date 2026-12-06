@@ -29,7 +29,7 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 ### Verifizierte API-Fakten
 
 - **WineAPI** (`https://api.wineapi.io`, OpenAPI unter `/spec`, öffentliche Beta): Header `X-API-Key`. CORS-Preflight für `weinsprechstunde.de` erlaubt `content-type` und `x-api-key` (geprüft am 30.11.2026). Endpunkte: `POST /identify/text` (`{"query"}`, min. 2 Zeichen), `POST /identify/image` (multipart, Feld `image`, JPEG/PNG bis 10 MB, Antwort mit `visionDetails`), `GET /wines/search`, `GET /wines/{id}`. Laut Spec ist keiner dieser Endpunkte an einen Pro-Plan gebunden. `imageUrl` liefert nur `GET /wines/{id}`. Die `confidence`-Werte sind unzuverlässig (falscher Jahrgang mit `confidence` 1). Quota und Rate-Limits sind nicht dokumentiert; jeder Endpunkt kann 429 liefern. Bei unvollständigen Daten kommt `X-Update-Status: pending` mit `Retry-After`.
-- **vinofyi** (`https://vinofyi.com/api/v1/`): kostenlos, ohne Schlüssel, eher Lexikon (Rebsorten, Regionen, Weingüter). Ob die Suche konkrete Flaschen mit Jahrgang und Bildern liefert und ob CORS erlaubt ist, ist ungeprüft.
+- **vinofyi** (`https://vinofyi.com/api/v1/`): kostenlos, ohne Schlüssel, kein bekanntes Kontingent. Im Browser getestet am 06.12.2026: kein CORS-Fehler; `GET /api/v1/wines/?search=<Text>` liefert paginiert (`count`, `next`, `results`) konkrete Weine mit `id`, `name`, `slug`, `wine_type`, `abv`, `body`, `acidity`, `country_name`, `region_name`, `winery_name`, `avg_rating`, `rating_count`, `description` (meist leer). Kein Jahrgang, keine Rebsorten-Liste, kein Bild. Werte englisch.
 - **Anthropic Messages API**: direkter Browser-Aufruf mit Schlüssel des Benutzers möglich (SDK-Option `dangerouslyAllowBrowser`). Modelle: Claude Haiku 5.5 (`claude-haiku-5-5`, 0,10 $ / 0,50 $ je Mio. Token) als Standard, Claude Sonnet 5.5 (`claude-sonnet-5-5`, 2 $ / 10 $) als Fallback.
 
 ## Glossary
@@ -58,7 +58,7 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 1. THE WineEditorApp SHALL einen Einstellungsdialog mit je einem maskierten Eingabefeld für den WineAPI-Schlüssel und den Anthropic-Schlüssel bereitstellen, jeweils mit Speichern und Löschen.
 2. WHEN der Benutzer einen Schlüssel speichert (nach `trim` 1 bis 256 Zeichen), THE ApiKeyStore SHALL ihn dauerhaft im Browser ablegen, einen früheren Schlüssel ersetzen und eine Erfolgsmeldung anzeigen; ungültige Eingaben SHALL abgelehnt werden, ohne den gespeicherten Schlüssel zu ändern.
 3. WHEN der Benutzer einen Schlüssel löscht, THE ApiKeyStore SHALL ihn entfernen und das Feld leeren.
-4. THE WineEditor SHALL neben dem Namensfeld einstellbar machen, welche Such-Provider (`wineapi`, `vinofyi`) aktiv sind; die Auswahl SHALL im Browser gespeichert werden und nach einem Neuladen erhalten bleiben.
+4. THE WineEditor SHALL neben dem Namensfeld einstellbar machen, welche Such-Provider (`wineapi`, `vinofyi`, beide standardmäßig aktiv) sind; die Auswahl SHALL im Browser gespeichert werden und nach einem Neuladen erhalten bleiben.
 5. WHILE für einen aktiven Provider ein nötiger Schlüssel fehlt, THE WineEditor SHALL diesen Provider als „Schlüssel fehlt“ kennzeichnen und für ihn keine Anfrage senden.
 6. THE WineEditorApp SHALL Schlüssel nur im ApiKeyStore und im Auth-Header der Anfrage an den jeweiligen Provider verwenden und sie in keiner Fehlermeldung, keinem Log, keinem Wein-JSON, keiner Datei im Import_Ordner, keiner Config und keinem Build-Bundle ausgeben.
 7. THE WineEditorApp SHALL gespeicherte Schlüssel nur maskiert anzeigen.
@@ -138,7 +138,7 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 1. THE Etiketten-Wizard SHALL je Bild die Stufen in dieser Reihenfolge ausführen und abbrechen, sobald ein Ergebnis `wahrscheinlich` ist: (1) Vision-Standardmodell (Haiku), (2) Vision-Fallbackmodell (Sonnet), (3) WineAPI `POST /identify/image`, nur wenn die Stufen 1 und 2 keinen Namen gelesen haben und die Stufe im Wizard eingeschaltet ist. Nicht aktive oder nicht nutzbare Provider werden übersprungen.
 2. THE Vision-Stufen SHALL die Etikettfelder als strukturiertes JSON gemäß FieldMapping lesen, keine Werte erfinden, keinen Jahrgang raten und unlesbare Felder als `null` liefern.
-3. WHEN eine Vision-Stufe einen Namen gelesen hat und WineAPI aktiv ist, THE Etiketten-Wizard SHALL mit dem gelesenen Namen einmal `POST /identify/text` senden und einen passenden Kandidaten zuordnen, wenn Name und Jahrgang übereinstimmen.
+3. WHEN eine Vision-Stufe einen Namen gelesen hat, THE Etiketten-Wizard SHALL mit dem gelesenen Namen zuerst vinofyi (kostenlos) und, falls aktiv und das Kontingent es erlaubt, einmal WineAPI `POST /identify/text` abfragen und einen passenden Kandidaten zuordnen, wenn der Name übereinstimmt und (sofern der Kandidat einen Jahrgang hat) auch der Jahrgang.
 4. THE Etiketten-Wizard SHALL ein Ergebnis als `wahrscheinlich` einstufen, wenn ein Name gelesen wurde und entweder ein Kandidat mit gleichem Jahrgang und ähnlichem Namen zugeordnet ist oder das Vision-Modell den Namen und mindestens zwei weitere Felder als sicher lesbar meldet; sonst `unsicher`, ohne Namen `nicht erkannt`.
 5. THE Etiketten-Wizard SHALL Bilder nacheinander mit höchstens 2 gleichzeitigen Anfragen verarbeiten, den Fortschritt (n von m) anzeigen und einen Abbrechen-Button anbieten; bereits fertige Ergebnisse SHALL beim Abbrechen erhalten bleiben.
 6. IF ein Provider mit 429 antwortet, THEN THE Etiketten-Wizard SHALL den Lauf pausieren, die Wartezeit anzeigen und danach fortsetzen oder auf Wunsch abbrechen.
@@ -246,5 +246,4 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 ## Offene Punkte
 
-1. **vinofyi:** CORS und Abdeckung konkreter Flaschen in der Chrome-Konsole testen; bis dahin ist der Provider vorgesehen, aber standardmäßig aus.
-2. **Limits:** Freier WineAPI-Schlüssel, genaues Kontingent unbekannt. Entschieden: Suche nur auf Klick, kein Debounce (Req 2.4, 16).
+1. **Limits:** Freier WineAPI-Schlüssel, genaues Kontingent unbekannt. Entschieden: Suche nur auf Klick, kein Debounce (Req 2.4, 16).

@@ -6,7 +6,7 @@ Befehle (Arbeitsordner `frontend/`): `npx ng test editor --watch=false`, `npx ng
 
 ## Vorab (manuell, Jonas)
 
-- [ ] 0.2 vinofyi in der Chrome-Konsole des Editors testen: `fetch('https://vinofyi.com/api/v1/search/?q=riesling')` (CORS, Flaschen, Bilder).
+- [x] 0.2 vinofyi in der Chrome-Konsole getestet (06.12.2026): CORS ok, `/wines/?search=` liefert Weine ohne Jahrgang und Bild.
 - [ ] 0.3 Anthropic-API-Schlüssel anlegen (console.anthropic.com).
 
 ## Tasks

@@ -67,28 +67,28 @@ interface LabelProvider  { id; read(image: Blob, signal): Promise<LabelResult>; 
 
 Regel: Es werden nur leere Felder gefüllt (`null`, fehlend, `""`, `[]`). „Neu“ = Feld wird in `wine-schema.json` ergänzt (Req 14) und erscheint damit in Editor und Weinliste. Übersetzung über feste Tabellen in `translations.ts` (Req 15).
 
-| Wein-Feld | WineAPI (`GET /wines/{id}`) | WineAPI-Suchtreffer | Etikett (Vision) | Hinweis |
-|---|---|---|---|---|
-| `name` | `name` | `name` | Produzent + Weinname + Lage | Jahrgang nicht im Namen |
-| `year` | `vintage` | `vintage` | Jahrgang | nur 1800–2100, nie raten |
-| `country` | `region.country` | `country` | Land | auf Deutsch übersetzen (Länderliste) |
-| `origin` | `appellation`, sonst `region.name` | `region` | Anbaugebiet/Lage | |
-| `grape` | `grapes[].name` | – | Rebsorten | Array |
-| `type` | `type` | `type` | Weintyp | auf vorhandene Werte abbilden (Rotwein, Weißwein, Rosé, Schaumwein, Süßwein, Likörwein) |
-| `producer` | `winery.name` | `winery` | Weingut | Schreibweise vom Etikett hat Vorrang |
-| `quality` | `classification` | – | Qualitätsstufe (z. B. „Großes Gewächs“, „Spätlese“) | |
-| `description` | `description` | – | – (nie aus dem Bild ableiten) | bleibt englisch (Req 15.3) |
-| `price` | – | – | – | eigener Kaufpreis, wird nicht gefüllt |
-| `rating` | – | – | – | eigene Bewertung, wird nicht gefüllt |
-| `alcohol` (neu) | `alcoholContent` | – | Alkohol % vol | Zahl |
-| `body` (neu) | `body` | – | – | |
-| `acidity` (neu) | `acidity` | – | – | |
-| `market_price` (neu) | `priceRange` → Text `"12–18 USD"` | – | – | Text, weil das Schema keine Objekte kennt |
-| `pairings` (neu) | `pairings[].food` | – | – | Array |
-| `wineapi_id` (intern) | `id` | `id` | – | |
-| `field_sources` (intern) | – | – | – | Quelle je gefülltem Feld |
+| Wein-Feld | WineAPI (`GET /wines/{id}`) | WineAPI-Suchtreffer | vinofyi (`/wines/?search=`) | Etikett (Vision) | Hinweis |
+|---|---|---|---|---|---|
+| `name` | `name` | `name` | `winery_name` + `name` | Produzent + Weinname + Lage | Jahrgang nicht im Namen |
+| `year` | `vintage` | `vintage` | – | Jahrgang | nur 1800–2100, nie raten |
+| `country` | `region.country` | `country` | `country_name` | Land | auf Deutsch übersetzen (Länderliste) |
+| `origin` | `appellation`, sonst `region.name` | `region` | `region_name` | Anbaugebiet/Lage | |
+| `grape` | `grapes[].name` | – | – | Rebsorten | Array |
+| `type` | `type` | `type` | `wine_type` | Weintyp | auf vorhandene Werte abbilden (Rotwein, Weißwein, Rosé, Schaumwein, Süßwein, Likörwein) |
+| `producer` | `winery.name` | `winery` | `winery_name` | Weingut | Schreibweise vom Etikett hat Vorrang |
+| `quality` | `classification` | – | – | Qualitätsstufe (z. B. „Großes Gewächs“, „Spätlese“) | |
+| `description` | `description` | – | `description` (meist leer) | – (nie aus dem Bild ableiten) | bleibt englisch (Req 15.3) |
+| `price` | – | – | – | – | eigener Kaufpreis, wird nicht gefüllt |
+| `rating` | – | – | – | – | eigene Bewertung, wird nicht gefüllt |
+| `alcohol` (neu) | `alcoholContent` | – | `abv` (String → Zahl) | Alkohol % vol | Zahl |
+| `body` (neu) | `body` | – | `body` („Light-bodied“ → „leicht“) | – | |
+| `acidity` (neu) | `acidity` | – | `acidity` | – | |
+| `market_price` (neu) | `priceRange` → Text `"12–18 USD"` | – | – | – | Text, weil das Schema keine Objekte kennt |
+| `pairings` (neu) | `pairings[].food` | – | – | – | Array |
+| `wineapi_id` (intern) | `id` | `id` | – | – | |
+| `field_sources` (intern) | – | – | – | – | Quelle je gefülltem Feld |
 
-Bei Etikett + WineAPI-Kandidat gewinnt das Etikett für `name`, `year` und `producer`; die übrigen leeren Felder kommen vom Kandidaten. `mergeEmptyFields(wine, candidate, source, date)` ist eine reine Funktion und liefert `{ wine, filled: string[] }`.
+Bei Etikett + Kandidat gewinnt das Etikett für `name`, `year` und `producer`; die übrigen leeren Felder kommen vom Kandidaten. Liegen Kandidaten beider APIs zum selben Wein vor, füllt zuerst WineAPI, vinofyi nur noch verbleibende Lücken. vinofyi liefert keinen Jahrgang: ein vinofyi-Kandidat zählt daher nur über den Namen und füllt `year` nie. Bei vinofyi steht in `field_sources` die Quelle `vinofyi` mit der vinofyi-`id`. `mergeEmptyFields(wine, candidate, source, date)` ist eine reine Funktion und liefert `{ wine, filled: string[] }`.
 
 ## Stufenlogik der Etikett-Erkennung
 
@@ -111,7 +111,7 @@ Arbeitsbild erzeugen (EXIF-Drehung, Benutzer-Drehung, Rechteck, ≤1600 px, JPEG
 
 ## Übersetzung
 
-`translations.ts` enthält feste Tabellen (englisch → deutsch) für `type` (Red → Rotwein, White → Weißwein, Rose/Rosé → Rosé, Sparkling → Schaumwein, Dessert → Süßwein, Fortified → Likörwein), Länder (ISO-Ländernamen), `body`/`acidity` (light → leicht, medium → mittel, full → kräftig, low → niedrig, high → hoch) und häufige Speisen für `pairings`. Unbekannte Werte bleiben englisch und werden markiert. Kein Übersetzungsdienst, keine Kosten.
+`translations.ts` enthält feste Tabellen (englisch → deutsch) für `type` (Red → Rotwein, White → Weißwein, Rose/Rosé → Rosé, Sparkling → Schaumwein, Dessert → Süßwein, Fortified → Likörwein), Länder (ISO-Ländernamen), `body`/`acidity` (light/Light-bodied → leicht, medium/Medium-bodied → mittel, full/Full-bodied → kräftig, low → niedrig, high → hoch) und häufige Speisen für `pairings`. Unbekannte Werte bleiben englisch und werden markiert. Kein Übersetzungsdienst, keine Kosten.
 - Ergebnisse liegen nur im Speicher, bis der Benutzer übernimmt. Schließt er den Wizard, fragt der Editor nach, ob die Ergebnisse verworfen werden sollen.
 
 ## Übernehmen aus dem Wizard
