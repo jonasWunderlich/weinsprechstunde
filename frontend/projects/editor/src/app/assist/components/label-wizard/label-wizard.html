@@ -29,7 +29,7 @@
       >✕</button>
     </header>
 
-    <div class="wiz__body">
+    <div class="wiz__body" [class.wiz__body--select]="wizard.step() === 'auswahl'">
       @if (wizard.notice(); as n) {
         <p class="wiz__notice" role="status">{{ n }}</p>
       }
@@ -68,6 +68,9 @@
             <ul
               #grid
               class="wiz__grid"
+              [class.wiz__grid--dragging]="marquee() !== null"
+              (mousedown)="onGridMouseDown($event)"
+              (dragstart)="$event.preventDefault()"
               (pointerdown)="onGridPointerDown($event)"
               (pointermove)="onGridPointerMove($event)"
               (pointerup)="onGridPointerUp()"

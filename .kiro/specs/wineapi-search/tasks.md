@@ -39,7 +39,7 @@ Befehle (Arbeitsordner `frontend/`): `npx ng test editor --watch=false`, `npx ng
 
 ## Nachträge
 
-- [x] 13. Bildauswahl: keine Vorauswahl, Rechteck-Auswahl mit der Maus (`hitIds`, `setSelection`), Tests. _Req 5.1, 5.3_
+- [x] 13. Bildauswahl: keine Vorauswahl, Rechteck-Auswahl mit der Maus als gestricheltes Rechteck, ohne Browser-Textmarkierung (`hitIds`, `setSelection`), Tests. _Req 5.1, 5.3_
 - [x] 12. Überarbeitung nach Test (06.12.2026): Suche direkt unter dem Namensfeld, Name beim Übernehmen immer setzen, großes Bild im Wizard-Ergebnis, Wein bleibt nach Einzelstart geöffnet, einheitliche Optik. _Req 2.1, 4.2, 8.1, 8.9_
 
 - [ ] 10. Weinliste-Filter für die neuen Felder (z. B. Bereich für `alcohol`, Auswahl für `body`/`pairings`); braucht Änderung am gemeinsamen FilterState. _Req 14_

@@ -133,6 +133,13 @@ export class LabelWizardComponent {
   private marqueeStart: { x: number; y: number; id: number; base: Set<string> } | null = null;
   private suppressClick = false;
 
+  /** Verhindert die blaue Textmarkierung und das native Bild-Ziehen des Browsers. */
+  onGridMouseDown(e: MouseEvent): void {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    window.getSelection()?.removeAllRanges();
+  }
+
   onGridPointerDown(e: PointerEvent): void {
     if (e.button !== 0 || e.pointerType === 'touch') return;
     this.marqueeStart = { x: e.clientX, y: e.clientY, id: e.pointerId, base: new Set(this.wizard.selected()) };

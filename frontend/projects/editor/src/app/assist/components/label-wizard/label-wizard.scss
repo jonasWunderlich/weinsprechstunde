@@ -172,7 +172,7 @@
   cursor: pointer;
   text-align: left;
   opacity: 0.55;
-  transition: opacity 0.12s, border-color 0.12s;
+  transition: opacity 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.12s;
 
   &:hover {
     opacity: 0.85;
@@ -181,11 +181,18 @@
   &--on {
     opacity: 1;
     border-color: var(--ws-wine);
+    background: var(--ws-wine-soft);
+    box-shadow: 0 0 0 3px rgba(122, 31, 43, 0.15), var(--ws-shadow);
+    transform: translateY(-1px);
   }
 
   &:focus-visible {
     outline: 2px solid var(--ws-wine);
     outline-offset: 2px;
+  }
+
+  img {
+    -webkit-user-drag: none;
   }
 }
 
@@ -215,10 +222,23 @@
 .wiz__marquee {
   position: absolute;
   z-index: 2;
-  border: 1.5px solid var(--ws-wine);
-  background: rgba(122, 31, 43, 0.12);
-  border-radius: 3px;
+  border: 2px dashed var(--ws-wine);
+  background: rgba(122, 31, 43, 0.06);
+  border-radius: 6px;
   pointer-events: none;
+}
+
+.wiz__body--select {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wiz__grid--dragging {
+  cursor: crosshair;
+
+  .wiz__tile {
+    transition: none;
+  }
 }
 
 .wiz__tile app-entry-thumbnail {
