@@ -69,7 +69,7 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 #### Acceptance Criteria
 
-1. THE WineEditor SHALL neben dem Namensfeld einen Button „API durchsuchen“ anzeigen, für angelegte Weine, Entwürfe und bereits ausgefüllte Weine.
+1. THE WineEditor SHALL direkt unter dem Namensfeld (vor allen anderen Hinweisen und Feldern) den Button „API durchsuchen“ samt Provider-Schaltern zeigen und die Trefferliste ebenfalls dort öffnen, für angelegte Weine, Entwürfe und bereits ausgefüllte Weine. (Geändert 06.12.2026 nach Test durch Jonas.)
 2. WHILE das Namensfeld nach `trim` 2 bis 200 Zeichen enthält, mindestens ein aktiver Provider nutzbar ist und keine Suche läuft, THE WineEditor SHALL den Button aktivieren, sonst deaktivieren.
 3. WHEN der Benutzer den Button betätigt oder im Namensfeld Strg/Cmd+Enter drückt, THE WineEditor SHALL je aktivem Provider genau eine Suchanfrage senden (WineAPI: `POST /identify/text`).
 4. THE WineEditor SHALL Suchanfragen ausschließlich auf ausdrückliche Auslösung senden; Tippen, Auswahl eines Weins, Laden und Speichern SHALL keine Anfrage auslösen.
@@ -93,18 +93,18 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 ### Requirement 4: Übernehmen in das Formular [editor, Vertrag]
 
-**User Story:** Als Benutzer möchte ich mit einem Klick die leeren Felder aus dem Treffer füllen, ohne dass meine Eingaben überschrieben werden.
+**User Story:** Als Benutzer möchte ich mit einem Klick den Namen und die leeren Felder aus dem Treffer übernehmen, ohne dass meine übrigen Eingaben überschrieben werden.
 
 #### Acceptance Criteria
 
 1. WHEN der Benutzer „Übernehmen“ betätigt, THE WineEditor SHALL (falls noch nicht geladen) die Detailantwort des Kandidaten abrufen und die Werte gemäß FieldMapping übertragen.
-2. THE WineEditor SHALL nur Felder füllen, die leer sind (`null`, fehlend, leerer String, leeres Array); Felder mit Wert SHALL unverändert bleiben.
+2. THE WineEditor SHALL den Namen des Treffers immer übernehmen (auch wenn das Namensfeld schon einen Wert hat) und alle anderen Felder nur füllen, wenn sie leer sind (`null`, fehlend, leerer String, leeres Array); andere Felder mit Wert SHALL unverändert bleiben. Hat der Treffer keinen Namen, bleibt der eigene. (Geändert 06.12.2026: Name wird mit übernommen.)
 3. THE WineEditor SHALL Werte für Felder, die im FieldMapping als „neues Feld“ geführt sind, als zusätzliche Felder im Wein-JSON anlegen, wenn sie dort noch nicht existieren.
 4. THE WineEditor SHALL für jedes gefüllte Feld in `field_sources` die Quelle und das Datum (`JJJJ-MM-TT`) eintragen und bei WineAPI-Kandidaten `wineapi_id` setzen.
-5. THE WineEditor SHALL vor dem Speichern eine Zusammenfassung „n Felder werden gefüllt“ mit der Liste der Felder zeigen; erst Bestätigen speichert über den normalen Speicherpfad (Auto-Save, Konfliktschutz, Drei-Wege-Merge nach editor-output).
+5. THE WineEditor SHALL vor dem Speichern direkt am gewählten Treffer eine Zusammenfassung zeigen (Namensänderung „alt → neu“ und „n leere Felder werden gefüllt“ mit der Liste der Felder); erst Bestätigen speichert über den normalen Speicherpfad (Auto-Save, Konfliktschutz, Drei-Wege-Merge nach editor-output).
 6. WHILE ein Entwurf ohne JSON-Datei geöffnet ist, THE WineEditor SHALL die Werte in den Entwurf übernehmen; geschrieben wird beim Anlegen des Entwurfs.
 7. IF der Detailabruf scheitert, THEN THE WineEditor SHALL nur die Felder aus dem Suchtreffer übernehmen und darauf hinweisen, dass Details fehlen.
-8. FOR ALL Weine und Kandidaten SHALL nach dem Übernehmen jedes vorher nicht leere Feld seinen Wert behalten (Invariante, Property-Test).
+8. FOR ALL Weine und Kandidaten SHALL nach dem Übernehmen jedes vorher nicht leere Feld außer `name` seinen Wert behalten (Invariante, Property-Test für `mergeEmptyFields`, Beispieltests für den Namen).
 
 ### Requirement 5: Etiketten-Wizard – Auswahl [editor]
 
@@ -150,13 +150,14 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 #### Acceptance Criteria
 
-1. THE Etiketten-Wizard SHALL die Ergebnisse als Liste zeigen: Vorschaubild, erkannte Felder, Quelle je Feld, Einstufung und eine Checkbox „übernehmen“.
+1. THE Etiketten-Wizard SHALL die Ergebnisse als Liste von Karten zeigen: links das Bild groß genug zum Abgleichen (das Arbeitsbild, also gedreht und ggf. auf das Etikett zugeschnitten, bis ca. 520 px hoch), rechts daneben die erkannten Felder (Name, Jahrgang, Weingut bearbeitbar), Quelle je Feld, Einstufung und eine Checkbox „übernehmen“. (Geändert 06.12.2026.)
 2. THE Etiketten-Wizard SHALL Ergebnisse mit Einstufung `wahrscheinlich` vorab anhaken; `unsicher` und `nicht erkannt` SHALL nicht angehakt sein.
 3. THE Etiketten-Wizard SHALL je Ergebnis erlauben, es zu verwerfen (Haken entfernen), den zugeordneten Kandidaten gegen einen anderen aus der Trefferliste zu tauschen oder einzelne Felder vor dem Übernehmen zu ändern.
 4. THE Etiketten-Wizard SHALL den Button „Erkennungen übernehmen“ nur aktivieren, wenn mindestens ein Ergebnis angehakt ist und die direkt daneben liegende Checkbox „Ich habe die Liste geprüft“ gesetzt ist; die Checkbox SHALL bei jedem Öffnen der Ergebnisliste leer sein.
 5. WHEN der Benutzer übernimmt, THE WineEditorApp SHALL je angehaktem Ergebnis: bei einem Bild ohne JSON einen Entwurf mit `{Bild-Stem}.json` neben dem Bild anlegen (Editor-Spec Req 17.36/17.37, `tasting_date` aus EXIF); bei einem angelegten Wein nur leere Felder gemäß Requirement 4.2–4.4 füllen.
 6. THE WineEditorApp SHALL bestehende JSON-Dateien nie ersetzen; existiert inzwischen eine JSON zum Bild, SHALL das Ergebnis übersprungen und als Konflikt gemeldet werden.
 7. WHEN alle Übernahmen abgeschlossen sind, THE WineEditorApp SHALL die Editor-Liste neu einlesen (`refresh`) und eine Zusammenfassung (angelegt, ergänzt, übersprungen, Fehler) anzeigen.
+9. WHEN der Wizard für einen einzelnen Wein aus dem Formular gestartet wurde, THE WineEditorApp SHALL diesen Wein nach dem Übernehmen geöffnet lassen bzw. den neu angelegten Eintrag öffnen und mit dem geschriebenen Stand neu laden; ohne Fehler oder Übersprungenes SHALL sich der Wizard dabei schließen. (Neu 06.12.2026.)
 8. IF das Schreiben einer Datei scheitert, THEN THE WineEditorApp SHALL mit den übrigen Ergebnissen fortfahren und den Fehler in der Zusammenfassung nennen.
 
 ### Requirement 9: Interne Felder field_sources und wineapi_id [editor, pipeline, Vertrag]

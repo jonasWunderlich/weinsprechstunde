@@ -12,7 +12,7 @@
   >
     <header class="settings__header">
       <h2 id="assist-settings-title">API-Einstellungen</h2>
-      <button type="button" (click)="close()" aria-label="Schließen">×</button>
+      <button type="button" class="btn btn--ghost btn--icon" (click)="close()" aria-label="Schließen">✕</button>
     </header>
 
     <fieldset>
@@ -23,10 +23,13 @@
       @for (k of keyRows; track k.id) {
         @let name = k.id;
         <div class="settings__key">
-          <label [for]="'key-' + k.id">{{ k.label }}</label>
-          <span class="settings__state" [attr.data-testid]="'key-state-' + k.id">
-            {{ keys.has(name) ? 'hinterlegt (••••••)' : 'nicht hinterlegt' }}
+          <div class="settings__key-head">
+            <label [for]="'key-' + k.id">{{ k.label }}</label>
+          <span class="pill" [class.pill--ok]="keys.has(name)" [attr.data-testid]="'key-state-' + k.id">
+            {{ keys.has(name) ? 'hinterlegt ••••' : 'nicht hinterlegt' }}
           </span>
+          </div>
+          <div class="settings__key-row">
           <input
             [id]="'key-' + k.id"
             type="password"
@@ -36,10 +39,11 @@
             (keydown.enter)="saveKey(name)"
             [placeholder]="keys.has(name) ? 'Neuen Schlüssel eingeben …' : 'Schlüssel eingeben …'"
           />
-          <button type="button" (click)="saveKey(name)" [disabled]="drafts()[name].trim() === ''">Speichern</button>
+          <button type="button" class="btn btn--primary btn--small" (click)="saveKey(name)" [disabled]="drafts()[name].trim() === ''">Speichern</button>
           @if (keys.has(name)) {
-            <button type="button" (click)="clearKey(name)">Entfernen</button>
+            <button type="button" class="btn btn--small btn--danger" (click)="clearKey(name)">Entfernen</button>
           }
+          </div>
           @if (messages()[name]; as m) {
             <span class="settings__msg" role="status">{{ m }}</span>
           }

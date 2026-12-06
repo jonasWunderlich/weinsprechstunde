@@ -72,7 +72,7 @@
       />
     }
     @if (canRecognize()) {
-      <button type="button" class="wine-editor__recognize" (click)="recognizeLabel()" data-testid="recognize-label">
+      <button type="button" class="btn btn--small wine-editor__recognize" (click)="recognizeLabel()" data-testid="recognize-label">
         Etikett erkennen
       </button>
     }
@@ -401,6 +401,13 @@
                     <option [value]="s.name"></option>
                   }
                 </datalist>
+                <app-assist-panel
+                  [entryKey]="assistKey()"
+                  [name]="value('name')"
+                  [wine]="assistWine()"
+                  [disabled]="loading()"
+                  (apply)="onAssistApply($event)"
+                />
                 <p class="wine-editor__note">
                   Beim Klick auf „Wein anlegen" wird mit einem exakt passenden bestehenden
                   bildlosen Wein verknüpft, sonst ein neuer Eintrag angelegt.
@@ -448,17 +455,17 @@
                     }
                   </datalist>
                 }
+                @if (field.schema.field === 'name') {
+                  <app-assist-panel
+                  [entryKey]="assistKey()"
+                  [name]="value('name')"
+                  [wine]="assistWine()"
+                  [disabled]="loading()"
+                  (apply)="onAssistApply($event)"
+                />
+                }
               }
             }
-          }
-          @if (field.schema.field === 'name') {
-            <app-assist-panel
-              [entryKey]="assistKey()"
-              [name]="value('name')"
-              [wine]="assistWine()"
-              [disabled]="loading()"
-              (apply)="onAssistApply($event)"
-            />
           }
         </div>
       }

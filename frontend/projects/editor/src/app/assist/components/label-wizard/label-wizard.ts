@@ -96,6 +96,20 @@ export class LabelWizardComponent {
     this.wizard.close();
   }
 
+  /** Schritte für die Kopfzeile (im Einzelstart ohne Auswahl). */
+  readonly stepList = computed(() => {
+    const all: { id: string; label: string }[] = [
+      { id: 'auswahl', label: 'Auswahl' },
+      { id: 'vorbereitung', label: 'Vorbereitung' },
+      { id: 'erkennung', label: 'Erkennung' },
+      { id: 'ergebnis', label: 'Ergebnis' },
+    ];
+    const list = this.wizard.single() ? all.slice(1) : all;
+    const current = this.wizard.step() === 'fertig' ? 'ergebnis' : this.wizard.step();
+    const idx = list.findIndex((s) => s.id === current);
+    return list.map((s, i) => ({ ...s, n: i + 1, state: i < idx ? 'done' : i === idx ? 'current' : 'todo' }));
+  });
+
   openSettings(): void {
     this.ui.openSettings();
   }

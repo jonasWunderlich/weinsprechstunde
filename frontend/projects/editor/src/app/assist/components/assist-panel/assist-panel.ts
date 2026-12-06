@@ -16,7 +16,7 @@ import { ApiKeyStore } from '../../api-key-store';
 import { AssistService, MAX_QUERY, MIN_QUERY, errorText } from '../../assist.service';
 import { AssistUiService } from '../../assist-ui.service';
 import { Candidate, MAPPED_FIELDS, MappedField, SearchProviderId } from '../../assist.model';
-import { isEmptyValue, layerOf, mergeEmptyFields, today } from '../../field-mapping';
+import { applyCandidate, isEmptyValue, today } from '../../field-mapping';
 import { ProviderSettings } from '../../provider-settings';
 
 /** Was der WineEditor beim Übernehmen erhält (Req 4). */
@@ -29,6 +29,8 @@ export interface AssistApply {
 /** Bestätigung vor dem Speichern (Req 4.5). */
 interface PendingApply extends AssistApply {
   candidate: Candidate;
+  /** Der Name wird immer übernommen (Req 4.2); gesetzt, wenn er sich ändert. */
+  nameChange: { from: string; to: string } | null;
   detailsMissing: boolean;
   untranslated: MappedField[];
 }
@@ -51,6 +53,9 @@ export const FIELD_LABELS: Record<MappedField, string> = {
 };
 
 const TABLE_FIELDS: MappedField[] = ['name', 'year', 'producer', 'origin', 'country', 'type'];
+
+/** Felder der Kurzzeile unter dem Treffernamen. */
+const META_FIELDS: MappedField[] = ['year', 'producer', 'origin', 'country', 'type'];
 
 /**
  * Formular-Assistent am Namensfeld (Spec wineapi-search Req 2–4): Provider-Schalter,
@@ -207,7 +212,8 @@ export class AssistPanelComponent {
           detailsMissing = true;
         }
       }
-      const merged = mergeEmptyFields(this.wine(), [layerOf(candidate)], today());
+      // Der Name des Treffers ersetzt immer den eingegebenen (Req 4.2); übrige Felder nur, wenn leer.
+      const merged = applyCandidate(this.wine(), candidate, today());
       this.pending.set({
         ...merged,
         candidate,
@@ -230,6 +236,20 @@ export class AssistPanelComponent {
 
   cancelApply(): void {
     this.pending.set(null);
+  }
+
+  /** Kurzzeile eines Treffers mit Abweichungs-Markierung (Req 3.2). */
+  meta(c: Candidate): { field: MappedField; text: string; diff: boolean }[] {
+    return META_FIELDS.filter((f) => !isEmptyValue(c.fields[f])).map((f) => ({
+      field: f,
+      text: this.value(c, f),
+      diff: this.differs(c, f),
+    }));
+  }
+
+  /** Gefüllte Felder außer dem Namen (der wird gesondert genannt). */
+  otherFilled(p: PendingApply): MappedField[] {
+    return p.filled.filter((f) => f !== 'name');
   }
 
   candidateKey(c: Candidate, i: number): string {

@@ -4,7 +4,7 @@
 - Produzent (Eigentümer): editor
 - Konsumenten: pipeline
 - Changelog:
-  - 1.2.0 (2026-12-06): Formular-Assistent und Etiketten-Wizard (Spec wineapi-search): füllen nur leere Felder, schreiben `field_sources`/`wineapi_id`, legen per Wizard neue JSON neben Bildern an (nie eine bestehende ersetzen). Keine API-Schlüssel in Dateien.
+  - 1.2.0 (2026-12-06): Formular-Assistent und Etiketten-Wizard (Spec wineapi-search): füllen nur leere Felder (der Formular-Assistent übernimmt zusätzlich immer den Namen), schreiben `field_sources`/`wineapi_id`, legen per Wizard neue JSON neben Bildern an (nie eine bestehende ersetzen). Keine API-Schlüssel in Dateien.
   - 1.1.0 (2026-11-07): Konfliktschutz feldweise: abweichender Zeitstempel führt zu Drei-Wege-Merge; Konflikt nur bei Feldern mit abweichenden Änderungen auf beiden Seiten. Dateiformat und Schreibregeln unverändert. editor-output 1.1.0 geprüft, keine Auswirkung auf pipeline.
   - 1.0.0 (2026-11-06): Erstfassung aus Ist-Zustand.
 
@@ -17,7 +17,7 @@ Datenstruktur: [`wine-schema.json`](../../../wine-schema.json). Ordnerstruktur: 
 | Entwurf aus Bild anlegen | `{Bild-Stem}.json` im selben Ordner wie das Bild; alle Schema-Felder `null`, `image` = Bild-Dateiname, `tasting_date` = EXIF-Datum oder `null`; bei Formularanlage mit eingegebenen Feldwerten, `image` immer gesetzt |
 | Bild mit bildlosem Eintrag verknüpfen | `image` des bestehenden Eintrags gesetzt, Bild im Ordner der JSON, keine zweite JSON |
 | Auto-Save | `JSON.stringify(wine, null, 2)` in bestehende Datei (UTF-8) |
-| Treffer übernehmen (Formular-Assistent) | Nur leere Felder gefüllt, `field_sources` je gefülltem Feld, `wineapi_id` bei WineAPI-Quelle; Schreiben über den Auto-Save-Weg (Konfliktschutz gilt) |
+| Treffer übernehmen (Formular-Assistent) | Name immer ersetzt, sonst nur leere Felder gefüllt, `field_sources` je gefülltem Feld, `wineapi_id` bei WineAPI-Quelle; Schreiben über den Auto-Save-Weg (Konfliktschutz gilt) |
 | Erkennungen übernehmen (Etiketten-Wizard) | Bild ohne JSON: neue `{Bild-Stem}.json` wie „Entwurf aus Bild“, nur wenn ein Name vorliegt und noch keine JSON existiert. Angelegter Wein: frisch lesen, nur leere Felder füllen, mit dessen `lastModified` schreiben. Danach Neuscan der Liste. |
 | Archivieren | JSON + referenzierte Medien (`image`/`audio`/`video`) nach `import_dir/_archive/` verschoben (flach); Medien zuerst, JSON zuletzt; Rollback bei Fehler |
 

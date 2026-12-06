@@ -39,6 +39,8 @@ Befehle (Arbeitsordner `frontend/`): `npx ng test editor --watch=false`, `npx ng
 
 ## Nachträge
 
+- [x] 12. Überarbeitung nach Test (06.12.2026): Suche direkt unter dem Namensfeld, Name beim Übernehmen immer setzen, großes Bild im Wizard-Ergebnis, Wein bleibt nach Einzelstart geöffnet, einheitliche Optik. _Req 2.1, 4.2, 8.1, 8.9_
+
 - [ ] 10. Weinliste-Filter für die neuen Felder (z. B. Bereich für `alcohol`, Auswahl für `body`/`pairings`); braucht Änderung am gemeinsamen FilterState. _Req 14_
 - [ ] 11. Praxistest mit echten Schlüsseln in Chrome: Formular-Suche, Wizard mit 5–10 Bildern, WineAPI-Zähler beobachten; danach Kosten-Richtwert in `estimate` anpassen.
 

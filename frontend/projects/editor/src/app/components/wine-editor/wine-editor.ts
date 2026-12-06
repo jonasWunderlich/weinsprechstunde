@@ -249,6 +249,8 @@ export class WineEditorComponent {
       }
       const path = this.createdPath();
       const schema = this.wineData.schema();
+      // Neu laden, wenn der Eintrag von außen geändert wurde (Etiketten-Wizard).
+      this.state.reloadTick();
       untracked(() => {
         if (path === null) {
           this.releaseEntry();

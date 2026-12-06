@@ -41,6 +41,7 @@ const result = (img: ImageEntry, checked: boolean, entry: WineEntry | null = nul
 describe('LabelWizardService – Übernehmen (Req 8, 13.2)', () => {
   let wizard: LabelWizardService;
   const refresh = vi.fn(async () => undefined);
+  const openPath = vi.fn();
   const createDraft = vi.fn(async (_img: ImageEntry, wine: Wine) => ({ path: 'x.json', wine, lastModified: 1, image: _img }));
   const readJson = vi.fn();
   const writeJson = vi.fn(async () => 2);
@@ -49,7 +50,7 @@ describe('LabelWizardService – Übernehmen (Req 8, 13.2)', () => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       providers: [
-        { provide: EditorStateService, useValue: { refresh, entries: () => [], images: () => [] } },
+        { provide: EditorStateService, useValue: { refresh, openPath, entries: () => [], images: () => [] } },
         {
           provide: FileSystemAccessService,
           useValue: { readJson, writeJson, readImageExifDate: async () => '2026-11-01' },
@@ -109,6 +110,29 @@ describe('LabelWizardService – Übernehmen (Req 8, 13.2)', () => {
     const wine = createDraft.mock.calls[0][1];
     expect(wine.name).toBe('Korrigiert');
     expect((wine['field_sources'] as Record<string, { source: string }>)['name'].source).toBe('manual');
+  });
+});
+
+describe('LabelWizardService – Einzelstart aus dem Formular', () => {
+  it('lässt den Wein nach dem Übernehmen geöffnet und schließt den Wizard', async () => {
+    const openPath = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EditorStateService, useValue: { refresh: async () => undefined, openPath, entries: () => [], images: () => [] } },
+        { provide: FileSystemAccessService, useValue: { readImageExifDate: async () => null } },
+        {
+          provide: FromImageService,
+          useValue: { createDraft: async (img: ImageEntry, wine: Wine) => ({ path: '2026/a.json', wine, lastModified: 1, image: img }) },
+        },
+        { provide: ArchiveService, useValue: {} },
+      ],
+    });
+    const wizard = TestBed.inject(LabelWizardService);
+    wizard.openSingle(image('a.jpg'), null);
+    wizard.results.set([result(image('a.jpg'), true)]);
+    await wizard.apply();
+    expect(openPath).toHaveBeenCalledWith('2026/a.json');
+    expect(wizard.isOpen()).toBe(false);
   });
 });
 

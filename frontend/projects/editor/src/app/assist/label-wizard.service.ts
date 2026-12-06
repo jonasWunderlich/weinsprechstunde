@@ -40,6 +40,8 @@ export interface WizardResult {
   /** Vom Benutzer geänderte Felder, haben Vorrang. */
   edits: Partial<MappedWine>;
   checked: boolean;
+  /** Object-URL des Arbeitsbildes (gedreht/zugeschnitten) für die große Ansicht. */
+  preview?: string | null;
 }
 
 export type WizardStep = 'auswahl' | 'vorbereitung' | 'erkennung' | 'ergebnis' | 'fertig';
@@ -165,6 +167,7 @@ export class LabelWizardService {
 
   private reset(items: WizardItem[], single: boolean): void {
     this.abort?.abort();
+    this.revokePreviews(this.results());
     this.items.set(items);
     this.single.set(single);
     this.results.set([]);
@@ -178,6 +181,12 @@ export class LabelWizardService {
   close(): void {
     this.abort?.abort();
     this.isOpen.set(false);
+    this.revokePreviews(this.results());
+    this.results.set([]);
+  }
+
+  private revokePreviews(results: WizardResult[]): void {
+    for (const r of results) if (r.preview) URL.revokeObjectURL(r.preview);
   }
 
   // ── Auswahl ────────────────────────────────────────────────────────────────
@@ -272,6 +281,7 @@ export class LabelWizardService {
       checked: false,
     });
     if (onlyIds) {
+      this.revokePreviews(this.results().filter((r) => onlyIds.includes(r.item.id)));
       this.results.update((rs) =>
         rs.map((r) => {
           const item = targets.find((t) => t.id === r.item.id);
@@ -279,6 +289,7 @@ export class LabelWizardService {
         }),
       );
     } else {
+      this.revokePreviews(this.results());
       this.results.set(targets.map(fresh));
     }
     this.step.set('erkennung');
@@ -319,6 +330,8 @@ export class LabelWizardService {
     try {
       const file = await this.fsa.readFile(item.image.path);
       const work = await makeWorkImage(file, item.rotation, item.crop);
+      const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(work) : null;
+      this.setResult(item.id, { preview });
       const recognition = await recognize(work, deps, (err) => isFatal(err));
       if (signal.aborted) return;
       this.setResult(item.id, {
@@ -442,6 +455,8 @@ export class LabelWizardService {
     if (chosen.length === 0) return;
     this.busy.set(true);
     const summary: ApplySummary = { created: 0, completed: 0, skipped: [], errors: [] };
+    /** Pfad des zuletzt geschriebenen Eintrags (für den Einzelstart aus dem Formular). */
+    let writtenPath: string | null = null;
     const date = today();
     for (const r of chosen) {
       try {
@@ -462,6 +477,7 @@ export class LabelWizardService {
             continue;
           }
           await this.fsa.writeJson(r.item.entry.path, merged.wine, fresh.lastModified);
+          writtenPath = r.item.entry.path;
           summary.completed++;
         } else {
           const base: Record<string, unknown> = {};
@@ -472,7 +488,8 @@ export class LabelWizardService {
             summary.skipped.push(`${r.item.image.name}: kein Name`);
             continue;
           }
-          await this.fromImage.createDraft(r.item.image, merged.wine);
+          const created = await this.fromImage.createDraft(r.item.image, merged.wine);
+          writtenPath = created.path;
           summary.created++;
         }
       } catch (err) {
@@ -486,8 +503,16 @@ export class LabelWizardService {
     }
     await this.state.refresh();
     this.summary.set(summary);
-    this.step.set('fertig');
     this.busy.set(false);
+    // Aus dem Formular gestartet: den Wein offen lassen und direkt dorthin zurück.
+    if (this.single() && writtenPath) {
+      this.state.openPath(writtenPath);
+      if (summary.errors.length === 0 && summary.skipped.length === 0) {
+        this.close();
+        return;
+      }
+    }
+    this.step.set('fertig');
   }
 }
 

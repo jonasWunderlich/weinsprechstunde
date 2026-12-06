@@ -143,3 +143,10 @@ Export-Feldfilter (Req 10) in `weinlib` (Phase `export`), Standardliste `["winea
 ## Offene Punkte
 
 Siehe Anforderungen, Abschnitt „Offene Punkte“.
+
+## Gestaltung (überarbeitet 06.12.2026 nach Test durch Jonas)
+
+- Gemeinsame Bausteine in `editor/src/styles.scss`: CSS-Variablen der Editor-Farben (Weinrot `#7a1f2b`, Beige, Ränder), Klassen `.btn` (`--primary`, `--ghost`, `--small`, `--danger`) und `.pill` (`--ok`, `--warn`, `--bad`, `--wine`).
+- Namensfeld: darunter sofort die Leiste „API durchsuchen“ + Provider als Schalter-Pillen + Zahnrad für die Einstellungen; die Trefferliste öffnet sich als Karte direkt darunter. Treffer als Zeilen mit Miniatur, Name, Kurzzeile (Jahrgang · Weingut · Region · Land · Typ, Abweichungen gelb) und Quelle; die Bestätigung erscheint am gewählten Treffer.
+- Wizard: Kopf mit nummerierten Schritten, scrollender Inhalt, feste Fußleiste mit den Aktionen des Schritts (dort auch „Ich habe die Liste geprüft“ + „Erkennungen übernehmen“). Ergebnis als Karte: links großes Arbeitsbild auf dunklem Grund, rechts die Daten.
+- Einzelstart: `EditorStateService.openPath()` öffnet den geschriebenen Eintrag und erhöht `reloadTick`, damit der WineEditor ihn frisch von der Platte lädt.

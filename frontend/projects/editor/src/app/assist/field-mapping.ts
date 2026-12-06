@@ -240,3 +240,21 @@ export function today(now: Date = new Date()): string {
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+
+/**
+ * Übernimmt einen Treffer am Namensfeld (Req 4.2): der Name des Treffers ersetzt immer
+ * den eingegebenen, alle anderen Felder werden nur gefüllt, wenn sie leer sind.
+ */
+export function applyCandidate(
+  wine: Wine,
+  candidate: Candidate,
+  date: string,
+): MergeResult & { nameChange: { from: string; to: string } | null } {
+  const newName = candidate.fields.name;
+  const base = { ...wine } as Record<string, unknown>;
+  if (!isEmptyValue(newName)) delete base['name'];
+  const merged = mergeEmptyFields(base as Wine, [layerOf(candidate)], date);
+  const from = isEmptyValue(wine['name']) ? '' : String(wine['name']);
+  const to = isEmptyValue(newName) ? from : String(newName);
+  return { ...merged, nameChange: from !== to ? { from, to } : null };
+}

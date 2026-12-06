@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { Wine } from '@weinsprechstunde/shared';
 import { MAPPED_FIELDS, MappedWine } from './assist.model';
-import { isEmptyValue, mergeEmptyFields, fromWineApiDetails, fromVinofyi } from './field-mapping';
+import { applyCandidate, isEmptyValue, mergeEmptyFields, fromWineApiDetails, fromVinofyi } from './field-mapping';
 import { translate, TranslationKind } from './translations';
 import { classify, nameSimilarity, normalizeName, candidateMatches } from './classify';
 import { parseLabel } from './providers/claude-vision.provider';
@@ -194,5 +194,32 @@ describe('Arbeitsbild (Req 6)', () => {
     expect(clampCrop({ x: 0.9, y: 0.9, w: 1, h: 1 })).toEqual({ x: 0.9, y: 0.9, w: 0.09999999999999998, h: 0.09999999999999998 });
     expect(targetSize(4000, 3000)).toEqual({ w: 1600, h: 1200 });
     expect(targetSize(800, 600)).toEqual({ w: 800, h: 600 });
+  });
+});
+
+describe('applyCandidate (Req 4.2: Name immer übernehmen)', () => {
+  const cand = {
+    provider: 'wineapi' as const,
+    providerId: 'w1',
+    fields: { name: 'Weingut Keller Riesling', year: 2020, producer: 'Keller' },
+    imageUrl: null,
+    detailed: true,
+  };
+
+  it('ersetzt den Namen, füllt sonst nur leere Felder', () => {
+    const r = applyCandidate({ name: 'Keller Ries', year: 2019, rating: 9 } as Wine, cand, '2026-12-06');
+    expect(r.wine.name).toBe('Weingut Keller Riesling');
+    expect(r.wine.year).toBe(2019);
+    expect(r.wine['producer']).toBe('Keller');
+    expect(r.wine['rating']).toBe(9);
+    expect(r.filled).toEqual(['name', 'producer']);
+    expect(r.nameChange).toEqual({ from: 'Keller Ries', to: 'Weingut Keller Riesling' });
+    expect(r.wine['wineapi_id']).toBe('w1');
+  });
+
+  it('ohne Namen im Treffer bleibt der eigene Name', () => {
+    const r = applyCandidate({ name: 'Mein Wein' } as Wine, { ...cand, fields: { year: 2020 } }, 'd');
+    expect(r.wine.name).toBe('Mein Wein');
+    expect(r.nameChange).toBeNull();
   });
 });

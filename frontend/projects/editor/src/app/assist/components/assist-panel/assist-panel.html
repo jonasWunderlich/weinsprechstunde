@@ -2,33 +2,48 @@
   <div class="assist__bar">
     <button
       type="button"
-      class="assist__search"
+      class="btn btn--primary btn--small"
       [disabled]="!canSearch()"
       (click)="search()"
       data-testid="assist-search"
     >
+      <span aria-hidden="true">⌕</span>
       @if (assist.running()) {
         Suche läuft …
       } @else {
         API durchsuchen
       }
     </button>
-    @for (p of assist.providers(); track p.id) {
-      <label class="assist__provider" [class.assist__provider--missing]="p.active && !p.usable">
-        <input
-          type="checkbox"
-          [checked]="p.active"
-          (change)="toggleProvider(p.id, $any($event.target).checked)"
-          [attr.data-testid]="'assist-provider-' + p.id"
-        />
-        {{ p.label }}
-        @if (p.active && !p.usable) {
-          <span class="assist__missing">Schlüssel fehlt</span>
-        }
-      </label>
-    }
-    <button type="button" class="assist__settings" (click)="openSettings()" data-testid="assist-open-settings">
-      API-Einstellungen
+    <div class="assist__providers" role="group" aria-label="Wein-APIs">
+      @for (p of assist.providers(); track p.id) {
+        <label
+          class="assist__provider"
+          [class.assist__provider--on]="p.active"
+          [class.assist__provider--missing]="p.active && !p.usable"
+          [attr.title]="p.active && !p.usable ? 'Schlüssel fehlt' : null"
+        >
+          <input
+            type="checkbox"
+            [checked]="p.active"
+            (change)="toggleProvider(p.id, $any($event.target).checked)"
+            [attr.data-testid]="'assist-provider-' + p.id"
+          />
+          {{ p.label }}
+          @if (p.active && !p.usable) {
+            <span class="assist__missing">· Schlüssel fehlt</span>
+          }
+        </label>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn btn--ghost btn--small btn--icon assist__settings"
+      (click)="openSettings()"
+      aria-label="API-Einstellungen"
+      title="API-Einstellungen"
+      data-testid="assist-open-settings"
+    >
+      ⚙
     </button>
   </div>
   @if (hint(); as h) {
@@ -41,6 +56,13 @@
 
   @if (assist.results(); as results) {
     <section #results tabindex="-1" class="assist__results" aria-label="Treffer der Wein-APIs" data-testid="assist-results">
+      <header class="assist__results-head">
+        <span>
+          {{ assist.candidates().length }} {{ assist.candidates().length === 1 ? 'Treffer' : 'Treffer' }}
+          für „{{ assist.query() }}“
+        </span>
+        <button type="button" class="btn btn--ghost btn--small" (click)="assist.reset()">Schließen</button>
+      </header>
       @for (r of results; track r.provider) {
         @if (r.error) {
           <div class="assist__error" role="alert" [attr.data-testid]="'assist-provider-error-' + r.provider">
@@ -51,109 +73,125 @@
       @if (assist.candidates().length === 0) {
         <p class="assist__empty" data-testid="assist-no-hit">Kein Treffer</p>
       } @else {
-        <p class="assist__warning">
-          Die Trefferquote der APIs ist nicht verlässlich. Bitte jeden Treffer vor dem Übernehmen prüfen.
-          Es werden nur leere Felder gefüllt.
-        </p>
-        <table class="assist__table">
-          <thead>
-            <tr>
-              <th scope="col">Bild</th>
-              @for (f of tableFields; track f) {
-                <th scope="col">{{ labels[f] }}</th>
-              }
-              <th scope="col">Quelle</th>
-              <th scope="col"><span class="visually-hidden">Aktionen</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of assist.candidates(); track candidateKey(c, $index)) {
-              @let open = expanded()?.providerId === c.providerId && expanded()?.provider === c.provider;
-              @let shown = open ? expanded()! : c;
-              <tr [attr.data-testid]="'assist-candidate-' + $index">
-                <td class="assist__thumb">
-                  @if (shown.imageUrl) {
-                    <img [src]="shown.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
-                  } @else {
-                    <span aria-hidden="true">–</span>
-                  }
-                </td>
-                @for (f of tableFields; track f) {
-                  <td [class.assist__diff]="differs(shown, f)" [attr.title]="differs(shown, f) ? 'weicht vom Formular ab' : null">
-                    {{ value(shown, f) }}
-                  </td>
+        <ul class="assist__list">
+          @for (c of assist.candidates(); track candidateKey(c, $index)) {
+            @let open = expanded()?.providerId === c.providerId && expanded()?.provider === c.provider;
+            @let shown = open ? expanded()! : c;
+            <li class="assist__item" [class.assist__item--open]="open" [attr.data-testid]="'assist-candidate-' + $index">
+              <div class="assist__thumb" aria-hidden="true">
+                @if (shown.imageUrl) {
+                  <img [src]="shown.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                } @else {
+                  <span>🍷</span>
                 }
-                <td>{{ sourceLabel(c) }}</td>
-                <td class="assist__actions">
-                  <button
-                    type="button"
-                    [attr.aria-expanded]="open ? 'true' : 'false'"
-                    (click)="toggleExpand(c)"
-                    [attr.data-testid]="'assist-expand-' + $index"
-                  >
-                    {{ open ? 'Weniger' : 'Details' }}
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="working() || disabled()"
-                    (click)="prepareApply(shown)"
-                    [attr.aria-label]="'Übernehmen: ' + value(shown, 'name') + ' ' + value(shown, 'year')"
-                    [attr.data-testid]="'assist-apply-' + $index"
-                  >
-                    Übernehmen
-                  </button>
-                </td>
-              </tr>
+              </div>
+              <div class="assist__main">
+                <div class="assist__title">
+                  <span>{{ value(shown, 'name') }}</span>
+                  <span class="pill" [class.pill--wine]="c.provider === 'wineapi'">{{ sourceLabel(c) }}</span>
+                </div>
+                <div class="assist__meta">
+                  @for (m of meta(shown); track m.field) {
+                    <span
+                      class="assist__chip"
+                      [class.assist__diff]="m.diff"
+                      [attr.title]="labels[m.field] + (m.diff ? ': weicht vom Formular ab' : '')"
+                    >{{ m.text }}</span>
+                  }
+                </div>
+              </div>
+              <div class="assist__actions">
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--small"
+                  [attr.aria-expanded]="open ? 'true' : 'false'"
+                  (click)="toggleExpand(c)"
+                  [attr.data-testid]="'assist-expand-' + $index"
+                >
+                  {{ open ? 'Weniger' : 'Details' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--small"
+                  [disabled]="working() || disabled()"
+                  (click)="prepareApply(shown)"
+                  [attr.aria-label]="'Übernehmen: ' + value(shown, 'name') + ' ' + value(shown, 'year')"
+                  [attr.data-testid]="'assist-apply-' + $index"
+                >
+                  Übernehmen
+                </button>
+              </div>
               @if (open) {
-                <tr class="assist__detail-row">
-                  <td [attr.colspan]="tableFields.length + 3">
-                    @if (shown.imageUrl) {
-                      <img class="assist__detail-image" [src]="shown.imageUrl" alt="Flaschenbild aus dem Katalog" referrerpolicy="no-referrer" />
-                    }
-                    @if (detailFields(shown).length === 0) {
-                      <p class="assist__hint">Keine weiteren Angaben.</p>
-                    }
+                <div class="assist__detail">
+                  @if (shown.imageUrl) {
+                    <img class="assist__detail-image" [src]="shown.imageUrl" alt="Flaschenbild aus dem Katalog" referrerpolicy="no-referrer" />
+                  }
+                  @if (detailFields(shown).length === 0) {
+                    <p class="assist__hint">Keine weiteren Angaben.</p>
+                  } @else {
                     <dl class="assist__details">
                       @for (f of detailFields(shown); track f) {
                         <dt>{{ labels[f] }}</dt>
                         <dd [class.assist__diff]="differs(shown, f)">{{ value(shown, f) }}</dd>
                       }
                     </dl>
-                  </td>
-                </tr>
+                  }
+                </div>
               }
-            }
-          </tbody>
-        </table>
+              @if (pending(); as p) {
+                @if (p.candidate.provider === c.provider && p.candidate.providerId === c.providerId) {
+                  <div class="assist__confirm" role="dialog" aria-label="Übernehmen bestätigen" data-testid="assist-confirm">
+                    @if (p.filled.length === 0) {
+                      <p>Dieser Treffer bringt nichts Neues: Name und alle gelieferten Felder sind schon so ausgefüllt.</p>
+                      <div class="assist__confirm-actions">
+                        <button type="button" class="btn btn--small" (click)="cancelApply()">Schließen</button>
+                      </div>
+                    } @else {
+                      @if (p.nameChange; as n) {
+                        <p>
+                          Name wird
+                          @if (n.from) {
+                            von <s>{{ n.from }}</s>
+                          }
+                          zu <strong>{{ n.to }}</strong>.
+                        </p>
+                      }
+                      @if (otherFilled(p).length > 0) {
+                        <p>
+                          {{ otherFilled(p).length }} leere {{ otherFilled(p).length === 1 ? 'Feld wird' : 'Felder werden' }} gefüllt:
+                          @for (f of otherFilled(p); track f; let last = $last) {
+                            <strong>{{ fieldLabel(f) }}</strong>{{ last ? '' : ', ' }}
+                          }
+                        </p>
+                      }
+                      @if (p.detailsMissing) {
+                        <p class="assist__hint">Details konnten nicht geladen werden; es werden nur die Angaben aus der Trefferliste übernommen.</p>
+                      }
+                      @if (p.untranslated.length) {
+                        <p class="assist__hint">Ohne Übersetzung (englisch übernommen):
+                          @for (f of p.untranslated; track f; let last = $last) {
+                            {{ fieldLabel(f) }}{{ last ? '' : ', ' }}
+                          }
+                        </p>
+                      }
+                      <div class="assist__confirm-actions">
+                        <button type="button" class="btn btn--ghost btn--small" (click)="cancelApply()">Abbrechen</button>
+                        <button type="button" class="btn btn--primary btn--small" (click)="confirmApply()" data-testid="assist-confirm-apply">
+                          Übernehmen
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </li>
+          }
+        </ul>
+        <p class="assist__warning">
+          Treffer sind nicht immer richtig, bitte vor dem Übernehmen prüfen. Der Name wird ersetzt, alle anderen Felder
+          werden nur gefüllt, wenn sie leer sind.
+        </p>
       }
     </section>
-  }
-
-  @if (pending(); as p) {
-    <div class="assist__confirm" role="dialog" aria-label="Übernehmen bestätigen" data-testid="assist-confirm">
-      @if (p.filled.length === 0) {
-        <p>Alle Felder, die dieser Treffer liefert, sind schon ausgefüllt. Es gibt nichts zu übernehmen.</p>
-        <button type="button" (click)="cancelApply()">Schließen</button>
-      } @else {
-        <p>
-          {{ p.filled.length }} {{ p.filled.length === 1 ? 'Feld wird' : 'Felder werden' }} gefüllt:
-          @for (f of p.filled; track f; let last = $last) {
-            <strong>{{ fieldLabel(f) }}</strong>{{ last ? '' : ', ' }}
-          }
-        </p>
-        @if (p.detailsMissing) {
-          <p class="assist__hint">Details konnten nicht geladen werden; es werden nur die Angaben aus der Trefferliste übernommen.</p>
-        }
-        @if (p.untranslated.length) {
-          <p class="assist__hint">Ohne Übersetzung (englisch übernommen): {{ p.untranslated.join(', ') }}</p>
-        }
-        <div class="assist__confirm-actions">
-          <button type="button" class="assist__primary" (click)="confirmApply()" data-testid="assist-confirm-apply">
-            Felder füllen
-          </button>
-          <button type="button" (click)="cancelApply()">Abbrechen</button>
-        </div>
-      }
-    </div>
   }
 </div>
