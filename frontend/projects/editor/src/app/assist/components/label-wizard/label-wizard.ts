@@ -14,7 +14,7 @@ import { ApiKeyStore } from '../../api-key-store';
 import { AssistUiService } from '../../assist-ui.service';
 import { Candidate, MAPPED_FIELDS, MappedField } from '../../assist.model';
 import { mergeEmptyFields, today } from '../../field-mapping';
-import { LabelWizardService, WizardItem, WizardResult, resultLayers } from '../../label-wizard.service';
+import { Box, LabelWizardService, WizardItem, WizardResult, hitIds, resultLayers } from '../../label-wizard.service';
 import { CropRect, clampCrop, makeWorkImage, nextRotation } from '../../work-image';
 import { FileSystemAccessService } from '../../../services/file-system-access.service';
 import { EntryThumbnailComponent } from '../../../components/entry-thumbnail/entry-thumbnail';
@@ -116,10 +116,56 @@ export class LabelWizardComponent {
 
   // ── Auswahl ──
   onTileClick(item: WizardItem, e: MouseEvent): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
     const on = !this.wizard.selected().has(item.id);
     if (e.shiftKey && this.lastClicked) this.wizard.selectRange(this.lastClicked, item.id, on);
     else this.wizard.toggle(item.id, on);
     this.lastClicked = item.id;
+  }
+
+  // Rechteck-Auswahl (Req 5.3): Ziehen mit der Maus wählt alle berührten Bilder dazu.
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+  /** Sichtbares Auswahlrechteck relativ zum Raster (px). */
+  readonly marquee = signal<{ x: number; y: number; w: number; h: number } | null>(null);
+  private marqueeStart: { x: number; y: number; id: number; base: Set<string> } | null = null;
+  private suppressClick = false;
+
+  onGridPointerDown(e: PointerEvent): void {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    this.marqueeStart = { x: e.clientX, y: e.clientY, id: e.pointerId, base: new Set(this.wizard.selected()) };
+  }
+
+  onGridPointerMove(e: PointerEvent): void {
+    const start = this.marqueeStart;
+    const grid = this.grid()?.nativeElement;
+    if (!start || !grid) return;
+    if (!this.marquee() && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5) return;
+    if (!this.marquee()) grid.setPointerCapture?.(start.id);
+    const sel: Box = {
+      left: Math.min(start.x, e.clientX),
+      top: Math.min(start.y, e.clientY),
+      right: Math.max(start.x, e.clientX),
+      bottom: Math.max(start.y, e.clientY),
+    };
+    const g = grid.getBoundingClientRect();
+    this.marquee.set({ x: sel.left - g.left, y: sel.top - g.top, w: sel.right - sel.left, h: sel.bottom - sel.top });
+    const tiles = [...grid.querySelectorAll<HTMLElement>('[data-tile-id]')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: el.dataset['tileId']!, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } };
+    });
+    this.wizard.setSelection([...start.base, ...hitIds(sel, tiles)]);
+    e.preventDefault();
+  }
+
+  onGridPointerUp(): void {
+    if (this.marquee()) this.suppressClick = true;
+    this.marqueeStart = null;
+    this.marquee.set(null);
+    // Ein nachfolgender Klick gehört zum Ziehen; spätestens danach wieder normal.
+    setTimeout(() => (this.suppressClick = false), 0);
   }
 
   async archive(): Promise<void> {

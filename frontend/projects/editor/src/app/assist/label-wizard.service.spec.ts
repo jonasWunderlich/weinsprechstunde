@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Wine } from '@weinsprechstunde/shared';
-import { LabelWizardService, WizardResult, wizardCandidates } from './label-wizard.service';
+import { LabelWizardService, WizardResult, hitIds, wizardCandidates } from './label-wizard.service';
 import { EditorStateService } from '../services/editor-state.service';
 import { FileSystemAccessService, ImageEntry, WineEntry } from '../services/file-system-access.service';
 import { FromImageService } from '../services/from-image.service';
@@ -145,5 +145,32 @@ describe('wizardCandidates (Req 5.1)', () => {
     ] as unknown as WineEntry[];
     const ids = wizardCandidates(entries, imgs).map((i) => i.id).sort();
     expect(ids).toEqual(['2026/a.jpg', '2026/c.json']);
+  });
+});
+
+describe('Auswahl im Wizard (Req 5.1/5.3)', () => {
+  it('nach dem Öffnen ist nichts ausgewählt; setSelection ignoriert Unbekanntes', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EditorStateService, useValue: { entries: () => [], images: () => [image('a.jpg'), image('b.jpg')] } },
+        { provide: FileSystemAccessService, useValue: {} },
+        { provide: FromImageService, useValue: {} },
+        { provide: ArchiveService, useValue: {} },
+      ],
+    });
+    const wizard = TestBed.inject(LabelWizardService);
+    wizard.openAll();
+    expect(wizard.items()).toHaveLength(2);
+    expect(wizard.selected().size).toBe(0);
+    wizard.setSelection(['2026/a.jpg', 'gibt-es-nicht']);
+    expect([...wizard.selected()]).toEqual(['2026/a.jpg']);
+  });
+
+  it('hitIds liefert alle berührten Kacheln', () => {
+    const tile = (id: string, left: number, top: number) => ({ id, box: { left, top, right: left + 100, bottom: top + 100 } });
+    const tiles = [tile('a', 0, 0), tile('b', 120, 0), tile('c', 0, 120), tile('d', 120, 120)];
+    expect(hitIds({ left: 50, top: 50, right: 130, bottom: 60 }, tiles)).toEqual(['a', 'b']);
+    expect(hitIds({ left: 101, top: 101, right: 119, bottom: 119 }, tiles)).toEqual([]);
+    expect(hitIds({ left: 90, top: 90, right: 130, bottom: 130 }, tiles)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

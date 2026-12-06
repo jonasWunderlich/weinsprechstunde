@@ -50,7 +50,7 @@
               <strong>{{ wizard.selectedItems().length }} von {{ wizard.items().length }} ausgewählt</strong>
               <button type="button" class="btn btn--ghost btn--small" (click)="wizard.selectAll(true)">Alle</button>
               <button type="button" class="btn btn--ghost btn--small" (click)="wizard.selectAll(false)">Keine</button>
-              <span class="wiz__note">Klick wählt aus oder ab, Umschalt+Klick einen Bereich.</span>
+              <span class="wiz__note">Bilder anklicken oder mit der Maus ein Rechteck über mehrere ziehen.</span>
               <span class="wiz__spacer"></span>
               @if (confirmArchive()) {
                 <button type="button" class="btn btn--ghost btn--small" (click)="confirmArchive.set(false)">Abbrechen</button>
@@ -65,9 +65,20 @@
                 {{ confirmArchive() ? 'Wirklich ' + wizard.selectedItems().length + ' archivieren?' : 'Auswahl archivieren' }}
               </button>
             </div>
-            <ul class="wiz__grid">
+            <ul
+              #grid
+              class="wiz__grid"
+              (pointerdown)="onGridPointerDown($event)"
+              (pointermove)="onGridPointerMove($event)"
+              (pointerup)="onGridPointerUp()"
+              (pointercancel)="onGridPointerUp()"
+              data-testid="wizard-grid"
+            >
+              @if (marquee(); as m) {
+                <li class="wiz__marquee" aria-hidden="true" [style.left.px]="m.x" [style.top.px]="m.y" [style.width.px]="m.w" [style.height.px]="m.h"></li>
+              }
               @for (item of wizard.items(); track item.id) {
-                <li>
+                <li [attr.data-tile-id]="item.id">
                   <button
                     type="button"
                     class="wiz__tile"

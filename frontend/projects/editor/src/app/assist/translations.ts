@@ -169,7 +169,10 @@ export function translate(kind: TranslationKind, raw: string): Translation {
   const value = raw.trim();
   if (value === '') return { value, known: true };
   if (GERMAN_VALUES[kind].has(value)) return { value, known: true };
-  const hit = TABLES[kind][value.toLowerCase()];
+  // Nur eigene Tabelleneinträge, nie Objekt-Prototyp-Schlüssel wie „constructor“.
+  const key = value.toLowerCase();
+  const table = TABLES[kind];
+  const hit = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
   return hit ? { value: hit, known: true } : { value, known: false };
 }
 

@@ -150,11 +150,11 @@ export class LabelWizardService {
     return { images: n, claude, wineApi, dollars };
   });
 
-  /** Öffnet den Wizard mit allen Bildern ohne Daten (Req 5.1). */
+  /** Öffnet den Wizard mit allen Bildern ohne Daten; nichts ist vorausgewählt (Req 5.1). */
   openAll(): void {
     const items = wizardCandidates(this.state.entries(), this.state.images());
     this.reset(items, false);
-    this.selected.set(new Set(items.map((i) => i.id)));
+    this.selected.set(new Set());
   }
 
   /** Öffnet den Wizard für einen einzelnen Wein, ohne Auswahlstufe (Req 5.2). */
@@ -216,6 +216,12 @@ export class LabelWizardService {
       }
       return next;
     });
+  }
+
+  /** Setzt die Auswahl (Rechteck-Auswahl); unbekannte IDs werden ignoriert. */
+  setSelection(ids: Iterable<string>): void {
+    const known = new Set(this.items().map((i) => i.id));
+    this.selected.set(new Set([...ids].filter((id) => known.has(id))));
   }
 
   selectAll(on: boolean): void {
@@ -518,4 +524,25 @@ export class LabelWizardService {
 
 function isFatal(err: unknown): boolean {
   return err instanceof ProviderError && ((err.provider === 'anthropic' && err.kind === 'auth') || err.kind === 'aborted');
+}
+
+/** Achsenparalleles Rechteck in Bildschirmkoordinaten. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** IDs aller Kacheln, die das Auswahlrechteck berührt (Req 5.3). */
+export function hitIds(selection: Box, tiles: { id: string; box: Box }[]): string[] {
+  return tiles
+    .filter(
+      ({ box }) =>
+        box.left < selection.right &&
+        box.right > selection.left &&
+        box.top < selection.bottom &&
+        box.bottom > selection.top,
+    )
+    .map((t) => t.id);
 }

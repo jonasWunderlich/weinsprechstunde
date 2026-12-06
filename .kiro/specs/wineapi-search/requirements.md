@@ -112,9 +112,9 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 #### Acceptance Criteria
 
-1. THE WineEditorApp SHALL einen Button „Etiketten erkennen“ in der Kopfzeile bereitstellen, der den Wizard mit allen Kandidaten öffnet: Bilder ohne JSON (Liste „unbekannt“) und angelegte Weine mit Bild, aber ohne Namen.
+1. THE WineEditorApp SHALL einen Button „Etiketten erkennen“ in der Kopfzeile bereitstellen, der den Wizard mit allen Kandidaten (ohne Vorauswahl) öffnet: Bilder ohne JSON (Liste „unbekannt“) und angelegte Weine mit Bild, aber ohne Namen.
 2. THE WineEditor SHALL beim geöffneten Bild eines einzelnen Weins einen Button „Etikett erkennen“ anbieten, der den Wizard nur für diesen Wein öffnet und die Auswahlstufe überspringt.
-3. THE Etiketten-Wizard SHALL die Kandidaten als Kachelraster mit Vorschaubild, Dateiname und Datum anzeigen, mit Mehrfachauswahl per Klick, Umschalt-Klick (Bereich), „Alle“ und „Keine“.
+3. THE Etiketten-Wizard SHALL die Kandidaten als Kachelraster mit Vorschaubild und Dateiname anzeigen; beim Öffnen SHALL nichts ausgewählt sein. Auswahl per Klick (umschalten), per Rechteck-Auswahl (mit der Maus ein Rechteck ziehen, auch auf einer Kachel beginnend; alle berührten Kacheln kommen zur bestehenden Auswahl dazu), sowie „Alle“ und „Keine“. Ohne Auswahl sind „Bilder vorbereiten“ und „Erkennung starten“ gesperrt. (Geändert 06.12.2026 nach Test durch Jonas: vorher alles vorausgewählt.)
 4. THE Etiketten-Wizard SHALL einen Button „Auswahl archivieren“ anbieten, der die gewählten Bilder (bzw. Weine) nach Bestätigung über den bestehenden Archivpfad nach `_archive/` verschiebt und aus der Auswahl entfernt.
 5. THE Etiketten-Wizard SHALL anzeigen, wie viele Bilder gewählt sind und eine grobe Kostenschätzung für den ungünstigsten Fall (alle Stufen) ausgeben.
 6. WHEN der Benutzer die Erkennung zum ersten Mal in einer Sitzung startet, THE Etiketten-Wizard SHALL darauf hinweisen, dass Bilder an Drittanbieter (WineAPI, Anthropic) gesendet werden, und erst nach Bestätigung fortfahren.

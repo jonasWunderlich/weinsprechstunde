@@ -146,7 +146,11 @@
 
 // ── Auswahl ──
 .wiz__grid {
+  position: relative;
+  min-height: 60vh;
+  user-select: none;
   display: grid;
+  align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0.8rem;
   list-style: none;
@@ -206,6 +210,19 @@
     border-color: var(--ws-wine);
     color: #fff;
   }
+}
+
+.wiz__marquee {
+  position: absolute;
+  z-index: 2;
+  border: 1.5px solid var(--ws-wine);
+  background: rgba(122, 31, 43, 0.12);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.wiz__tile app-entry-thumbnail {
+  pointer-events: none;
 }
 
 .wiz__tile-name {

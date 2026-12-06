@@ -95,6 +95,7 @@ describe('Übersetzung (Req 15)', () => {
     expect(translate('type', 'Red').value).toBe('Rotwein');
     expect(translate('country', 'germany').value).toBe('Deutschland');
     expect(translate('country', 'Atlantis')).toEqual({ value: 'Atlantis', known: false });
+    expect(translate('type', 'constructor')).toEqual({ value: 'constructor', known: false });
   });
 });
 
