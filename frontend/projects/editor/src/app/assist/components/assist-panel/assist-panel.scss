@@ -1,0 +1,143 @@
+:host {
+  display: block;
+  margin-top: 0.4rem;
+}
+
+.assist__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  align-items: center;
+}
+
+.assist__search {
+  font-weight: 600;
+}
+
+.assist__provider {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.assist__missing {
+  color: #a4441c;
+  font-size: 0.75rem;
+}
+
+.assist__settings {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.assist__hint,
+.assist__warning,
+.assist__empty {
+  margin: 0.4rem 0;
+  font-size: 0.8rem;
+  color: #6b5d55;
+}
+
+.assist__error {
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  background: #fbe9e5;
+  color: #8a2b14;
+  font-size: 0.85rem;
+}
+
+.assist__results {
+  margin-top: 0.5rem;
+  outline: none;
+  overflow-x: auto;
+}
+
+.assist__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+
+  th,
+  td {
+    padding: 0.3rem 0.4rem;
+    border-bottom: 1px solid #e6dcd4;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.assist__thumb img {
+  width: 36px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.assist__diff {
+  background: #fff4d6;
+}
+
+.assist__actions {
+  white-space: nowrap;
+
+  button + button {
+    margin-left: 0.3rem;
+  }
+}
+
+.assist__detail-row td {
+  background: #faf6f2;
+}
+
+.assist__detail-image {
+  float: right;
+  max-height: 180px;
+  margin-left: 1rem;
+}
+
+.assist__details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.8rem;
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.assist__confirm {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #c9b8ab;
+  border-radius: 6px;
+  background: #fffaf5;
+  font-size: 0.85rem;
+}
+
+.assist__confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.assist__primary {
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

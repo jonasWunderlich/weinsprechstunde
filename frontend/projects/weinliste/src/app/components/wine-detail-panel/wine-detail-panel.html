@@ -57,6 +57,15 @@
             <span class="label">Qualität</span>{{ qualityList().join(', ') }}
           </div>
           }
+          @if (alcoholText(); as a) {
+          <div class="row" data-field="alcohol"><span class="label">Alkohol</span>{{ a }}</div>
+          }
+          @if (isPresent(w['body'])) {
+          <div class="row" data-field="body"><span class="label">Körper</span>{{ w['body'] }}</div>
+          }
+          @if (isPresent(w['acidity'])) {
+          <div class="row" data-field="acidity"><span class="label">Säure</span>{{ w['acidity'] }}</div>
+          }
         </section>
         }
 
@@ -72,16 +81,28 @@
           @if (isPresent(w.description)) {
           <p class="d-description" data-field="description">{{ w.description }}</p>
           }
+          @if (isPresent(w['pairings'])) {
+          <div class="row" data-field="pairings">
+            <span class="label">Passt zu</span>{{ pairingList().join(', ') }}
+          </div>
+          }
         </section>
         }
 
         <!-- Kaufinfo -->
-        @if (isPresent(w.price)) {
+        @if (hasPurchase()) {
         <section class="group">
           <h3 class="group-title">Kaufinfo</h3>
+          @if (isPresent(w.price)) {
           <div class="row" data-field="price">
             <span class="label">Preis</span>{{ formatPrice($any(w.price)) }}
           </div>
+          }
+          @if (isPresent(w['market_price'])) {
+          <div class="row" data-field="market_price">
+            <span class="label">Marktpreis</span>{{ w['market_price'] }}
+          </div>
+          }
         </section>
         }
 

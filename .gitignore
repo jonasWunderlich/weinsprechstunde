@@ -15,7 +15,7 @@ node_modules/
 dist/
 
 # Import Folder
-import/
+/import/
 
 # Generierte Backup Artefakte
 backup/*

@@ -58,6 +58,11 @@ export class WineDetailPanelComponent {
     'image',
     'audio',
     'video',
+    'alcohol',
+    'body',
+    'acidity',
+    'market_price',
+    'pairings',
   ]);
 
   readonly extraEntries = computed(() =>
@@ -77,11 +82,35 @@ export class WineDetailPanelComponent {
   });
   readonly hasProfile = computed(() => {
     const w = this.wine();
-    return grapeList(w).length > 0 || isPresent(w.type) || isPresent(w.quality);
+    return (
+      grapeList(w).length > 0 ||
+      isPresent(w.type) ||
+      isPresent(w.quality) ||
+      isPresent(w['alcohol']) ||
+      isPresent(w['body']) ||
+      isPresent(w['acidity'])
+    );
+  });
+  /** Speiseempfehlungen als Liste (Array oder einzelner String). */
+  readonly pairingList = computed(() => {
+    const v = this.wine()['pairings'];
+    if (Array.isArray(v)) return v.map(String);
+    return isPresent(v) ? [String(v)] : [];
+  });
+  /** Alkoholgehalt mit Dezimal-Komma, z. B. „12,5 % vol“. */
+  readonly alcoholText = computed(() => {
+    const v = this.wine()['alcohol'];
+    if (!isPresent(v)) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? `${String(n).replace('.', ',')} % vol` : String(v);
+  });
+  readonly hasPurchase = computed(() => {
+    const w = this.wine();
+    return isPresent(w.price) || isPresent(w['market_price']);
   });
   readonly hasTasting = computed(() => {
     const w = this.wine();
-    return isPresent(w.tasting_date) || isPresent(w.description);
+    return isPresent(w.tasting_date) || isPresent(w.description) || isPresent(w['pairings']);
   });
   readonly qualityList = computed(() => {
     const w = this.wine();

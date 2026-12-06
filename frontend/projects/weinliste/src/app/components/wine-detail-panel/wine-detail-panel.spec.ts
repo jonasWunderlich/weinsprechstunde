@@ -101,6 +101,25 @@ describe('WineDetailPanelComponent', () => {
     expect(keys).not.toContain('country'); // bekanntes Feld
   });
 
+  it('zeigt die API-Zusatzfelder mit deutschen Beschriftungen statt als Zusatzfelder', () => {
+    const f = render({
+      name: 'A',
+      alcohol: 12.5,
+      body: 'leicht',
+      acidity: 'hoch',
+      market_price: '12–18 EUR',
+      pairings: ['Fisch', 'Spargel'],
+    } as Wine);
+    const el = f.nativeElement as HTMLElement;
+    const text = (field: string) => el.querySelector(`[data-field="${field}"]`)?.textContent ?? '';
+    expect(text('alcohol')).toContain('12,5 % vol');
+    expect(text('body')).toContain('Körper');
+    expect(text('acidity')).toContain('Säure');
+    expect(text('market_price')).toContain('Marktpreis');
+    expect(text('pairings')).toContain('Fisch, Spargel');
+    expect(f.componentInstance.extraEntries()).toEqual([]);
+  });
+
   it('Panel ist eine region mit der übergebenen id', () => {
     const el = render({ name: 'A' }).nativeElement as HTMLElement;
     const section = el.querySelector('section.panel')!;

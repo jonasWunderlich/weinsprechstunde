@@ -578,6 +578,15 @@ export class FileSystemAccessService {
     }
   }
 
+  /**
+   * Liest eine Datei (z. B. ein Bild für die Etikett-Erkennung) unverändert als `File`.
+   * Reines Lesen über `getFile()` — das Original bleibt unverändert.
+   */
+  async readFile(path: string): Promise<File> {
+    const { handle } = await this.resolveFileHandle(path);
+    return handle.getFile();
+  }
+
   /** Prüft (ohne Fehler zu werfen), ob eine Datei unter `path` existiert. */
   async fileExists(path: string): Promise<boolean> {
     try {

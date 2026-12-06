@@ -301,7 +301,24 @@ def apply_scaffold_mode(data: dict, config: Config, schema: list[SchemaField]) -
 # ---------------------------------------------------------------------------
 
 
+#: Interne Felder, die nie in die öffentliche wines.json gelangen (Vertrag export-format 1.2.0).
+DEFAULT_EXPORT_EXCLUDE_FIELDS: tuple[str, ...] = ("wineapi_id", "field_sources")
+
+
+def apply_export_filter(wines: list[dict], extra_fields: list[str] | None = None) -> list[dict]:
+    """Entfernt die Standardliste und ``extra_fields`` aus allen Einträgen (rein).
+
+    Reihenfolge der Einträge und der verbleibenden Felder bleibt erhalten; die
+    Eingabe wird nicht verändert. Unbekannte Feldnamen sind wirkungslos.
+    """
+    excluded = set(DEFAULT_EXPORT_EXCLUDE_FIELDS) | set(extra_fields or [])
+    return [{k: v for k, v in wine.items() if k not in excluded} for wine in wines]
+
+
 def phase_export(config: Config) -> None:
+    from weinlib.config import parse_export_exclude_fields
+
+    extra_fields = parse_export_exclude_fields(getattr(config, "export_exclude_fields", None))
     wines: list[dict] = []
     for json_file in collect_json_files(config.import_dir):
         data = json.loads(json_file.read_text(encoding="utf-8"))
@@ -320,7 +337,8 @@ def phase_export(config: Config) -> None:
     output_path = Path(config.export_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
-        json.dumps(with_date + without_date, indent=2, ensure_ascii=False),
+        json.dumps(apply_export_filter(with_date + without_date, extra_fields),
+                   indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
 

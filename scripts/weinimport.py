@@ -18,7 +18,8 @@ from weinlib.cli import _run_full_pipeline, build_parser, main
 from weinlib.config import (
     CONFIG_PATH, DEFAULT_IMPORT_DIRNAME, SCHEMA_PATH, SECRETS_FILENAME,
     BackupConfig, Config, DeployConfig, EditorConfig, OptimizeConfig, SchemaField, Wine,
-    get_scaffold_fields, load_config, load_wine_schema, require_import_dir, resolve_password,
+    get_scaffold_fields, load_config, load_wine_schema, parse_export_exclude_fields,
+    require_import_dir, resolve_password,
 )
 from weinlib.deploy import (
     EDITOR_APP_PROJECT, PUBLIC_APP_PROJECT, _deploy_editor, _deploy_ftp, _ftp_prune,
@@ -30,7 +31,8 @@ from weinlib.ftp_transport import (
     _ftps_connect, _ReuseTLS_FTP, _upload_ftp,
 )
 from weinlib.pipeline import (
-    ARCHIVE_DIR_NAME, IMAGE_EXTENSIONS, _round_to_decimals, apply_scaffold_mode,
+    ARCHIVE_DIR_NAME, DEFAULT_EXPORT_EXCLUDE_FIELDS, IMAGE_EXTENSIONS, _round_to_decimals,
+    apply_export_filter, apply_scaffold_mode,
     collect_image_files, collect_json_files, find_image_sibling, normalize_number_fields,
     optimize_image, phase_export, phase_image_export, phase_media_export,
     phase_optimize_images, phase_prepare,

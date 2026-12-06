@@ -215,9 +215,9 @@ Jede Anforderung trägt eine Domänenzuordnung (`[editor]`, `[pipeline]`, `[Vert
 
 #### Acceptance Criteria
 
-1. [Vertrag] THE `wine-schema.json` SHALL um die Felder `alcohol` (number, `decimals` 1, `filter_type` `range`), `body` (text, `dropdown`), `acidity` (text, `dropdown`), `market_price` (text, kein Filter) und `pairings` (multi-value, `multi-select`) erweitert werden, alle mit `default_filter: false`.
+1. [Vertrag] THE `wine-schema.json` SHALL um die Felder `alcohol` (number, `decimals` 1), `body` (text), `acidity` (text), `market_price` (text) und `pairings` (multi-value) erweitert werden, alle mit `filter_type: null` und `default_filter: false`.
 2. [editor] THE WineEditor SHALL die neuen Felder wie alle Schema-Felder im Formular anzeigen und speichern.
-3. [weinliste] THE Weinliste SHALL die neuen Felder in der Detailansicht anzeigen, wenn sie gesetzt sind, und ihre Filter wie bei bestehenden Feldern anbieten.
+3. [weinliste] THE Weinliste SHALL die neuen Felder in der Detailansicht mit deutschen Beschriftungen anzeigen, wenn sie gesetzt sind. Filter für die neuen Felder folgen später, weil sie eine Änderung an shared (`FilterState`) brauchen.
 4. [pipeline] THE ImportScript SHALL die neuen Felder in `wines.json` exportieren; bei `scaffold_mode=true` werden fehlende als `null` ergänzt.
 5. [Vertrag] THE Verträge import-format und export-format SHALL die Schemaerweiterung im Changelog nennen; weinliste ist dabei Konsument mit Auswirkung (Anzeige und Filter).
 

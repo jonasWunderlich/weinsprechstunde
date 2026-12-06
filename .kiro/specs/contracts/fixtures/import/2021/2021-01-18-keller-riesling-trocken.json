@@ -1,0 +1,23 @@
+{
+  "name": "Keller Riesling Trocken",
+  "year": 2019,
+  "country": "Deutschland",
+  "origin": "Rheinhessen",
+  "grape": [
+    "Riesling"
+  ],
+  "producer": "Keller",
+  "price": 24.5,
+  "rating": 8.5,
+  "tasting_date": "2021-01-18",
+  "image": "2021-01-18-keller-riesling-trocken.jpg",
+  "note": "Zusatzfeld ausserhalb des Schemas",
+  "alcohol": 12.5,
+  "wineapi_id": "3f2b8c1e-5d4a-4e6b-9c7d-1a2b3c4d5e6f",
+  "field_sources": {
+    "alcohol": {
+      "source": "wineapi",
+      "date": "2026-12-06"
+    }
+  }
+}
