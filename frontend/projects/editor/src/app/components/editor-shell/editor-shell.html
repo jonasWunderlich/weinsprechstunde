@@ -23,6 +23,20 @@
 } @else {
   <header class="editor-shell__topbar">
     <span class="editor-shell__dir">📁 {{ fsa.directoryName() }}</span>
+    <span class="editor-shell__spacer"></span>
+    <button type="button" class="btn btn--small" (click)="wizard.openAll()" data-testid="open-wizard">
+      Etiketten erkennen
+    </button>
+    <button
+      type="button"
+      class="btn btn--ghost btn--small btn--icon"
+      (click)="assistUi.openSettings()"
+      aria-label="API-Einstellungen"
+      title="API-Einstellungen"
+      data-testid="open-assist-settings"
+    >
+      ⚙
+    </button>
     <button
       type="button"
       class="editor-shell__refresh"
@@ -36,6 +50,8 @@
       }
     </button>
   </header>
+  <app-assist-settings />
+  <app-label-wizard />
 
   @if (state.error(); as err) {
     <p class="editor-shell__error" role="alert">Fehler beim Laden: {{ err }}</p>

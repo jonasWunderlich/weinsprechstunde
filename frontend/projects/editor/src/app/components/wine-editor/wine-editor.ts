@@ -22,8 +22,12 @@ import {
 import {
   convertNumberField,
   parseGrapeTags,
-  unknownFieldKeys,
+  visibleExtraKeys,
 } from '../../models/wine-field-conversion';
+import { AssistApply, AssistPanelComponent, FIELD_LABELS } from '../../assist/components/assist-panel/assist-panel';
+import { FieldSource } from '../../assist/assist.model';
+import { LabelWizardService } from '../../assist/label-wizard.service';
+import { today } from '../../assist/field-mapping';
 import { CreatedListItem } from '../../models/editor-list.model';
 import { ConflictChoice } from '../../models/wine-merge';
 import { ImagePickerComponent } from '../image-picker/image-picker';
@@ -68,7 +72,7 @@ interface EditorField {
 @Component({
   selector: 'app-wine-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ImagePickerComponent, EntryThumbnailComponent],
+  imports: [ImagePickerComponent, EntryThumbnailComponent, AssistPanelComponent],
   providers: [EditorSaveService],
   templateUrl: './wine-editor.html',
   styleUrl: './wine-editor.scss',
@@ -79,6 +83,7 @@ export class WineEditorComponent {
   private readonly save = inject(EditorSaveService);
   private readonly fsa = inject(FileSystemAccessService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly wizard = inject(LabelWizardService);
 
   readonly isPresent = isPresent;
 
@@ -154,6 +159,12 @@ export class WineEditorComponent {
 
   /** Lokaler, editierbarer Arbeitsstand der Feldwerte (als String bzw. Chips-Array). */
   private readonly values = signal<Record<string, string | string[]>>({});
+
+  /**
+   * Interne Felder des Assistenten (Spec wineapi-search Req 4.3): Herkunft je Feld und
+   * WineAPI-ID. Nicht im Formular sichtbar, werden aber mitgespeichert.
+   */
+  private readonly internal = signal<{ field_sources?: Record<string, FieldSource>; wineapi_id?: string }>({});
 
   /** Schema-fremde Felder (als JSON-serialisierte Rohwerte zur Anzeige). */
   readonly extraFields = signal<{ key: string; value: string }[]>([]);
@@ -238,6 +249,8 @@ export class WineEditorComponent {
       }
       const path = this.createdPath();
       const schema = this.wineData.schema();
+      // Neu laden, wenn der Eintrag von außen geändert wurde (Etiketten-Wizard).
+      this.state.reloadTick();
       untracked(() => {
         if (path === null) {
           this.releaseEntry();
@@ -331,7 +344,7 @@ export class WineEditorComponent {
   /** Formularwert eines Schema-Feldes aus einem Wine-Objekt. */
   private formValue(wine: Wine, field: string): string | string[] {
     const raw = wine[field];
-    if (field === 'grape') {
+    if (this.isMultiField(field)) {
       return Array.isArray(raw) ? raw.map(String) : isPresent(raw) ? [String(raw)] : [];
     }
     return isPresent(raw) ? String(raw) : '';
@@ -339,7 +352,7 @@ export class WineEditorComponent {
 
   /** Schema-fremde Felder eines Weins zur Anzeige (Req 17.27). */
   private extrasOf(wine: Wine, schema: WineSchemaField[]): { key: string; value: string }[] {
-    return unknownFieldKeys(wine, schema).map((key) => ({
+    return visibleExtraKeys(wine, schema).map((key) => ({
       key,
       value: this.stringifyExtra(wine[key]),
     }));
@@ -351,6 +364,7 @@ export class WineEditorComponent {
     for (const f of schema) next[f.field] = this.formValue(wine, f.field);
     this.values.set(next);
     this.extraFields.set(this.extrasOf(wine, schema));
+    this.internal.set(internalOf(wine));
   }
 
   /**
@@ -387,13 +401,20 @@ export class WineEditorComponent {
     const schema = this.wineData.schema();
     const next: Record<string, string | string[]> = {};
     for (const f of schema) {
-      if (f.field === 'grape') next[f.field] = [];
+      if (this.isMultiField(f.field)) next[f.field] = [];
       else if (f.field === 'image') next[f.field] = imageName;
       else if (f.field === 'tasting_date') next[f.field] = tastingDate ?? '';
       else next[f.field] = '';
     }
     this.values.set(next);
     this.extraFields.set([]);
+    this.internal.set({});
+  }
+
+  /** `true` für Felder mit mehreren Werten (Chips): `grape` und Schema-Typ `multi-value`. */
+  private isMultiField(field: string): boolean {
+    if (field === 'grape') return true;
+    return this.wineData.schema().some((f) => f.field === field && f.type === 'multi-value');
   }
 
   private stringifyExtra(v: unknown): string {
@@ -460,6 +481,7 @@ export class WineEditorComponent {
   onInput(field: EditorField, raw: string): void {
     if (this.loading()) return;
     this.values.update((v) => ({ ...v, [field.schema.field]: raw }));
+    this.markManual(field.schema.field);
     // Im Entwurfsmodus nur lokal halten — es gibt noch keine JSON (wird beim Namen angelegt).
     if (this.isDraft()) return;
     const value = this.convertForSave(field, raw);
@@ -479,6 +501,7 @@ export class WineEditorComponent {
     if (this.isDraft()) {
       // Entwurf: nur lokal halten, nichts anlegen/verknüpfen.
       this.values.update((v) => ({ ...v, [field.schema.field]: raw }));
+      this.markManual(field.schema.field);
       return;
     }
     this.onInput(field, raw);
@@ -517,10 +540,19 @@ export class WineEditorComponent {
    * weggelassen; `name` wird gesetzt. `image`/`tasting_date` stammen aus der Vorbefüllung.
    */
   private draftWineFromForm(name: string): Wine {
+    const wine = this.formWine() as Record<string, unknown>;
+    wine['name'] = name;
+    return wine as Wine;
+  }
+
+  /**
+   * Der aktuelle Formularstand als Wine-Objekt (typkonvertiert, leere Felder weggelassen),
+   * einschließlich der internen Assistenten-Felder.
+   */
+  private formWine(): Wine {
     const wine: Record<string, unknown> = {};
     for (const f of this.fields()) {
       const key = f.schema.field;
-      if (key === 'name') continue;
       const raw = this.values()[key];
       if (f.kind === 'chips') {
         const arr = Array.isArray(raw) ? raw : parseGrapeTags(typeof raw === 'string' ? raw : '');
@@ -531,8 +563,100 @@ export class WineEditorComponent {
       // null = leeres Feld (weglassen), undefined = nicht konvertierbar (weglassen).
       if (converted !== null && converted !== undefined) wine[key] = converted;
     }
-    wine['name'] = name;
+    const internal = this.internal();
+    if (internal.field_sources && Object.keys(internal.field_sources).length > 0) {
+      wine['field_sources'] = internal.field_sources;
+    }
+    if (internal.wineapi_id) wine['wineapi_id'] = internal.wineapi_id;
     return wine as Wine;
+  }
+
+  // ── Assistent (Spec wineapi-search) ─────────────────────────────────────────
+
+  /** Stand für den Formular-Assistenten (zum Vergleich und zum Füllen leerer Felder). */
+  readonly assistWine = computed<Wine>(() => {
+    this.values();
+    this.internal();
+    return untracked(() => this.formWine());
+  });
+
+  /** Schlüssel des geöffneten Eintrags; ein Wechsel verwirft die Treffer. */
+  readonly assistKey = computed<string>(
+    () => this.createdPath() ?? this.draftImage()?.path ?? '',
+  );
+
+  private readonly assistPanel = viewChild(AssistPanelComponent);
+
+  /** Ctrl/Cmd+Enter im Namensfeld startet die API-Suche (Req 2.3). */
+  onNameKeydown(e: KeyboardEvent): void {
+    this.assistPanel()?.onNameKeydown(e);
+  }
+
+  /**
+   * Übernimmt einen Treffer (Req 4): nur leere Felder werden gefüllt. Bei einem
+   * angelegten Eintrag sofort speichern, bei einem Entwurf erst beim Anlegen.
+   */
+  onAssistApply(event: AssistApply): void {
+    if (this.loading()) return;
+    const wine = event.wine;
+    const known = new Set(this.wineData.schema().map((f) => f.field));
+    this.values.update((v) => {
+      const next = { ...v };
+      for (const f of event.filled) if (known.has(f)) next[f] = this.formValue(wine, f);
+      return next;
+    });
+    this.internal.set(internalOf(wine));
+    if (this.isDraft()) return;
+    const toSave: Record<string, unknown> = {};
+    for (const f of event.filled) toSave[f] = wine[f];
+    const internal = internalOf(wine);
+    if (internal.field_sources) toSave['field_sources'] = internal.field_sources;
+    if (internal.wineapi_id) toSave['wineapi_id'] = internal.wineapi_id;
+    void this.save.saveFields(toSave);
+  }
+
+  /** Herkunft eines Feldes für das Badge (Req 4.4), z. B. „WineAPI, 06.12.2026“. */
+  sourceBadge(field: string): { label: string; title: string } | null {
+    const src = this.internal().field_sources?.[field];
+    if (!src || src.source === 'manual') return null;
+    const label = src.source === 'wineapi' ? 'WineAPI' : src.source === 'vinofyi' ? 'vinofyi' : 'Etikett';
+    const date = src.date.split('-').reverse().join('.');
+    return { label, title: `Übernommen aus ${label} am ${date}${src.id ? ` (ID ${src.id})` : ''}` };
+  }
+
+  /** Eine Handänderung macht ein übernommenes Feld zu „von Hand“ (Req 4.4). */
+  private markManual(field: string): void {
+    const sources = this.internal().field_sources;
+    const src = sources?.[field];
+    if (!sources || !src || src.source === 'manual') return;
+    const next = { ...sources, [field]: { source: 'manual', date: today() } as FieldSource };
+    this.internal.update((i) => ({ ...i, field_sources: next }));
+    if (!this.isDraft()) this.save.scheduleFieldSave('field_sources', next);
+  }
+
+  /** Etikett dieses Weins erkennen (Wizard für einen Wein, Req 5.2). */
+  recognizeLabel(): void {
+    const item = this.state.selectedItem();
+    if (!item) return;
+    if (item.kind === 'unknown') {
+      this.wizard.openSingle(item.image, null);
+      return;
+    }
+    const path = this.previewPath();
+    const image = path ? this.state.images().find((i) => i.path === path) : undefined;
+    if (image) this.wizard.openSingle(image, item.entry);
+  }
+
+  /** `true`, wenn der Wizard für den geöffneten Wein startbar ist (Bild vorhanden). */
+  readonly canRecognize = computed<boolean>(() => {
+    const path = this.previewPath();
+    return path !== null && this.state.images().some((i) => i.path === path);
+  });
+
+  /** Platzhalter der Chip-Eingabe je Feld. */
+  chipPlaceholder(field: EditorField): string {
+    if (field.schema.field === 'grape') return 'Rebsorte hinzufügen …';
+    return `${FIELD_LABELS[field.schema.field as keyof typeof FIELD_LABELS] ?? field.schema.field} hinzufügen …`;
   }
 
   /** Fügt einen Grape-Tag hinzu (Req 17.18) und speichert das Array sofort. */
@@ -544,6 +668,7 @@ export class WineEditorComponent {
     if (current.includes(tag)) return;
     const next = [...current, tag];
     this.values.update((v) => ({ ...v, [field]: next }));
+    this.markManual(field);
     if (this.isDraft()) return;
     this.save.scheduleFieldSave(field, next);
   }
@@ -553,6 +678,7 @@ export class WineEditorComponent {
     if (this.loading()) return;
     const next = this.chips(field).filter((t) => t !== tag);
     this.values.update((v) => ({ ...v, [field]: next }));
+    this.markManual(field);
     if (this.isDraft()) return;
     this.save.scheduleFieldSave(field, next);
   }
@@ -747,4 +873,14 @@ function flushMessage(failure: SaveFailure, context: 'switch' | 'archive'): stri
     return `Archivieren abgebrochen: Änderungen an „${failure.path}“ konnten nicht gespeichert werden. ${reason} Der Eintrag wurde nicht archiviert.`;
   }
   return `Änderungen an „${failure.path}“ wurden beim Wechsel nicht gespeichert. ${reason} Bitte den Eintrag erneut öffnen und die Änderung wiederholen.`;
+}
+
+/** Interne Assistenten-Felder eines Weins. */
+function internalOf(wine: Wine): { field_sources?: Record<string, FieldSource>; wineapi_id?: string } {
+  const out: { field_sources?: Record<string, FieldSource>; wineapi_id?: string } = {};
+  const fs = wine['field_sources'];
+  if (fs && typeof fs === 'object' && !Array.isArray(fs)) out.field_sources = fs as Record<string, FieldSource>;
+  const id = wine['wineapi_id'];
+  if (typeof id === 'string' && id !== '') out.wineapi_id = id;
+  return out;
 }

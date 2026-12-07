@@ -4,6 +4,10 @@ import { EditorStateService } from '../../services/editor-state.service';
 import { EditorControlsComponent } from '../editor-controls/editor-controls';
 import { EditorListComponent } from '../editor-list/editor-list';
 import { WineEditorComponent } from '../wine-editor/wine-editor';
+import { AssistSettingsComponent } from '../../assist/components/assist-settings/assist-settings';
+import { LabelWizardComponent } from '../../assist/components/label-wizard/label-wizard';
+import { LabelWizardService } from '../../assist/label-wizard.service';
+import { AssistUiService } from '../../assist/assist-ui.service';
 
 /**
  * Editor-Shell: Zwei-Spalten-Layout (Eintragsliste links, WineEditor rechts, Req 17.8)
@@ -16,13 +20,15 @@ import { WineEditorComponent } from '../wine-editor/wine-editor';
 @Component({
   selector: 'app-editor-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EditorControlsComponent, EditorListComponent, WineEditorComponent],
+  imports: [EditorControlsComponent, EditorListComponent, WineEditorComponent, AssistSettingsComponent, LabelWizardComponent],
   templateUrl: './editor-shell.html',
   styleUrl: './editor-shell.scss',
 })
 export class EditorShellComponent {
   readonly fsa = inject(FileSystemAccessService);
   readonly state = inject(EditorStateService);
+  readonly wizard = inject(LabelWizardService);
+  readonly assistUi = inject(AssistUiService);
 
   readonly restoring = signal(false);
 

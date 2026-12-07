@@ -13,5 +13,10 @@
   { "field": "image",        "type": "text",        "filter_type": null,           "default_filter": false },
   { "field": "audio",        "type": "text",        "filter_type": null,           "default_filter": false },
   { "field": "video",        "type": "text",        "filter_type": null,           "default_filter": false },
-  { "field": "description",  "type": "text",        "filter_type": null,           "default_filter": false }
+  { "field": "description",  "type": "text",        "filter_type": null,           "default_filter": false },
+  { "field": "alcohol",      "type": "number",      "filter_type": null,           "default_filter": false, "decimals": 1 },
+  { "field": "body",         "type": "text",        "filter_type": null,           "default_filter": false },
+  { "field": "acidity",      "type": "text",        "filter_type": null,           "default_filter": false },
+  { "field": "market_price", "type": "text",        "filter_type": null,           "default_filter": false },
+  { "field": "pairings",     "type": "multi-value", "filter_type": null,           "default_filter": false }
 ]

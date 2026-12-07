@@ -1,9 +1,10 @@
 # Vertrag: export-format
 
-- Version: 1.1.0
+- Version: 1.2.0
 - Produzent (Eigentümer): pipeline
 - Konsumenten: weinliste (lesend), deploy-ftp (transportiert unverändert)
 - Changelog:
+  - 1.2.0 (2026-12-06): Export-Feldfilter: `wineapi_id` und `field_sources` werden nie exportiert; zusätzliche Felder über Config `export_exclude_fields` (Liste von Strings, ungültig = Abbruch mit Meldung). Neue Schema-Felder `alcohol`, `body`, `acidity`, `market_price`, `pairings`. Weinliste zeigt sie in der Detailansicht; deploy-ftp ohne Auswirkung.
   - 1.1.0 (2026-11-07): Audio/Video-Export konkretisiert (Config `audio_export_dir`/`video_export_dir`, Defaults, Verhalten); Remote-Auslieferung unverändert. Rückwärtskompatibel.
   - 1.0.0 (2026-11-06): Erstfassung aus Ist-Zustand.
 
@@ -29,7 +30,8 @@ Remote-Auslieferung (Web-Root): `data/wines.json`, `data/wine-schema.json`, `/im
 - `scaffold_mode=false`: kein Feld mit `null` oder `""`.
 - Typen gemäß Schema: `year` Integer, `price` Float (2 Dezimalen), `rating` Float (1 Dezimale), `tasting_date` `YYYY-MM-DD` oder `null`.
 - `grape`: String, Array von Strings oder `null`.
-- Schema-fremde Felder bleiben unverändert erhalten.
+- Schema-fremde Felder bleiben unverändert erhalten, außer den gefilterten (`wineapi_id`, `field_sources`, `export_exclude_fields`).
+- `pairings`: String, Array von Strings oder `null`. `alcohol`: Float oder `null`.
 - Archivierte Einträge (`_archive/`) und deren Medien sind nicht enthalten.
 - `image`/`audio`/`video` = Dateiname ohne Pfad.
 - Bilder: Seitenverhältnis erhalten; Skalierung nach `image_resize_mode` (`width`|`height`) auf `image_resize_px`; Originale unverändert.

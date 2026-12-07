@@ -16,3 +16,4 @@ Scope: `import/`, `export/`, `scripts/weinlib/{config,pipeline,backup}.py` (Phas
 - #[[file:.kiro/specs/pipeline/requirements.md]]
 - #[[file:.kiro/specs/pipeline/design.md]]
 - #[[file:.kiro/specs/pipeline/tasks.md]]
+- #[[file:.kiro/specs/wineapi-search/requirements.md]] (nur Req 9/10: interne Felder, Export-Feldfilter `export_exclude_fields`)

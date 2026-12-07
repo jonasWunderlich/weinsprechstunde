@@ -1,4 +1,5 @@
 import { Wine, WineSchemaField } from '@weinsprechstunde/shared';
+import { INTERNAL_FIELDS } from '../assist/assist.model';
 
 /**
  * Reine, DOM-freie Konvertierungs- und Merge-Hilfen für den WineEditor-Auto-Save
@@ -90,17 +91,20 @@ export function mergeWineForSave(
   // 1. Schema-fremde Felder + bisherige Schema-Werte als Basis übernehmen.
   const merged: Wine = { ...original } as Wine;
 
-  // 2. Bekannte Schema-Felder mit den aktuellen Formularwerten überschreiben.
-  for (const field of schema) {
-    if (!(field.field in fieldValues)) continue;
-    const value = fieldValues[field.field];
+  // 2. Bekannte Schema-Felder und die internen Felder des API-Assistenten
+  //    (`field_sources`, `wineapi_id`, Vertrag editor-output 1.2.0) mit den aktuellen
+  //    Werten überschreiben. Alle übrigen schema-fremden Felder bleiben unverändert.
+  const writable = [...schema.map((f) => f.field), ...INTERNAL_FIELDS];
+  for (const key of writable) {
+    if (!(key in fieldValues)) continue;
+    const value = fieldValues[key];
     if (value === undefined) continue; // Feld unverändert lassen
     if (value === null) {
       // Geleertes Feld: entfernen, damit es nicht als `null` persistiert bleibt und die
       // „leere Felder ausblenden"-Semantik (isPresent) konsistent ist.
-      delete (merged as Record<string, unknown>)[field.field];
+      delete (merged as Record<string, unknown>)[key];
     } else {
-      (merged as Record<string, unknown>)[field.field] = value;
+      (merged as Record<string, unknown>)[key] = value;
     }
   }
 
@@ -114,4 +118,13 @@ export function mergeWineForSave(
 export function unknownFieldKeys(wine: Wine, schema: WineSchemaField[]): string[] {
   const known = new Set(schema.map((f) => f.field));
   return Object.keys(wine).filter((k) => !known.has(k));
+}
+
+/**
+ * Schema-fremde Felder zur Anzeige im Formular: ohne die internen Felder des
+ * API-Assistenten, die nie in einem Eingabefeld erscheinen (Spec wineapi-search Req 9.3).
+ */
+export function visibleExtraKeys(wine: Wine, schema: WineSchemaField[]): string[] {
+  const internal = new Set<string>(INTERNAL_FIELDS);
+  return unknownFieldKeys(wine, schema).filter((k) => !internal.has(k));
 }

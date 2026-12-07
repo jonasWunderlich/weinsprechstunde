@@ -123,6 +123,9 @@ class Config:
     # Config fallen auf diese Defaults zurück (rückwärtskompatibel).
     audio_export_dir: str = "./export/audio"
     video_export_dir: str = "./export/video"
+    # Zusätzliche Felder, die die Phase export aus wines.json entfernt (zusätzlich zur
+    # Standardliste interner Felder, Vertrag export-format 1.2.0).
+    export_exclude_fields: list[str] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +194,8 @@ def load_config(path: str = CONFIG_PATH) -> Config:
         )
         sys.exit(1)
 
+    export_exclude_fields = parse_export_exclude_fields(raw.get("export_exclude_fields"))
+
     return Config(
         import_dir=import_dir,
         import_source=import_source,
@@ -205,7 +210,32 @@ def load_config(path: str = CONFIG_PATH) -> Config:
         optimize=optimize,
         audio_export_dir=raw.get("audio_export_dir") or "./export/audio",
         video_export_dir=raw.get("video_export_dir") or "./export/video",
+        export_exclude_fields=export_exclude_fields,
     )
+
+
+def parse_export_exclude_fields(value) -> list[str]:
+    """Validiert den optionalen Config-Schlüssel ``export_exclude_fields``.
+
+    Fehlend, ``null`` oder leer ergibt ``[]``. Kein Array oder ein Element, das kein
+    String ist, bricht mit Exit-Code 1 und Meldung auf stderr ab (Vertrag export-format).
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        sys.stderr.write(
+            "FEHLER: export_exclude_fields muss eine Liste von Strings sein "
+            f"(gefunden: {type(value).__name__}).\n"
+        )
+        sys.exit(1)
+    for i, item in enumerate(value):
+        if not isinstance(item, str):
+            sys.stderr.write(
+                f"FEHLER: export_exclude_fields[{i}] ist kein String "
+                f"(gefunden: {type(item).__name__}).\n"
+            )
+            sys.exit(1)
+    return list(value)
 
 
 def load_wine_schema(path: str = SCHEMA_PATH) -> list[SchemaField]:

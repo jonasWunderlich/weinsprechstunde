@@ -359,3 +359,19 @@
     cursor: default;
   }
 }
+
+.wine-editor__source {
+  margin-left: 0.4rem;
+  text-transform: none;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.05rem 0.35rem;
+  border-radius: 8px;
+  background: #ece4f3;
+  color: #4b2d6b;
+  cursor: help;
+}
+
+.wine-editor__recognize {
+  margin: 0.3rem 0 0.6rem;
+}

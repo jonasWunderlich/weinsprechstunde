@@ -13,11 +13,16 @@
     "tasting_date": "2021-01-18",
     "image": "2021-01-18-keller-riesling-trocken.jpg",
     "note": "Zusatzfeld ausserhalb des Schemas",
+    "alcohol": 12.5,
     "type": null,
     "quality": null,
     "audio": null,
     "video": null,
-    "description": null
+    "description": null,
+    "body": null,
+    "acidity": null,
+    "market_price": null,
+    "pairings": null
   },
   {
     "name": "Unbekannter Rotwein",
@@ -34,6 +39,11 @@
     "image": null,
     "audio": null,
     "video": null,
-    "description": null
+    "description": null,
+    "alcohol": null,
+    "body": null,
+    "acidity": null,
+    "market_price": null,
+    "pairings": null
   }
 ]

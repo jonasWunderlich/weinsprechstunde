@@ -99,6 +99,23 @@ export class EditorStateService {
    * ab. So bleibt ein frisch angelegter Wein geöffnet, auch wenn der Eintragstyp-Filter
    * (z. B. „Nur unbekannte") ihn in der Liste gerade ausblenden würde.
    */
+  private readonly _reloadTick = signal(0);
+  /** Erhöht sich, wenn der geöffnete Eintrag von außen geändert wurde und neu geladen werden soll. */
+  readonly reloadTick = this._reloadTick.asReadonly();
+
+  /**
+   * Öffnet einen Eintrag (JSON-Pfad oder Bildpfad) nach einer Änderung von außen, z. B.
+   * nach dem Etiketten-Wizard für einen einzelnen Wein. Lädt ihn neu, auch wenn er schon
+   * geöffnet war.
+   */
+  openPath(path: string): void {
+    this._fromImageError.set(null);
+    this._archiveError.set(null);
+    this._draftTastingDate.set(null);
+    this._selectedId.set(path);
+    this._reloadTick.update((n) => n + 1);
+  }
+
   readonly selectedItem = computed<EditorListItem | null>(() => {
     const id = this._selectedId();
     if (id === null) return null;
