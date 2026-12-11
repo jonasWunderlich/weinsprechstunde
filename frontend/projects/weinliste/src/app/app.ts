@@ -11,7 +11,6 @@ import { FilterService } from '@weinsprechstunde/shared';
 import { WineDataService } from './services/wine-data.service';
 import { OpenWineService } from './services/open-wine.service';
 import { NavComponent } from './components/nav/nav';
-import { nextWine } from './util/wine-nav';
 
 @Component({
   selector: 'app-root',
@@ -53,16 +52,8 @@ export class App implements OnInit {
       case 'ArrowRight':
       case 'ArrowLeft': {
         if (this.isMediaTarget(event.target)) return;
-        const next = nextWine(
-          this.fs.filteredWines(),
-          this.open.wine(),
-          event.key === 'ArrowRight' ? 1 : -1,
-        );
-        if (next) {
-          // Das neu erscheinende Panel scrollt sich selbst unter die sticky Navbar.
-          this.open.open(next);
-          event.preventDefault();
-        }
+        // Das neu erscheinende Panel scrollt sich selbst unter die sticky Navbar.
+        if (this.open.step(event.key === 'ArrowRight' ? 1 : -1)) event.preventDefault();
         return;
       }
       case 'Escape': {

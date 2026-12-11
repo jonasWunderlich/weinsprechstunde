@@ -198,4 +198,20 @@ describe('WineDetailPanelComponent', () => {
       expect(titles).not.toContain('Verkostung');
     });
   });
+
+  it('Blätter-Buttons lösen prev und next aus', () => {
+    const f = render({ name: 'A' });
+    const calls: string[] = [];
+    f.componentInstance.prev.subscribe(() => calls.push('prev'));
+    f.componentInstance.next.subscribe(() => calls.push('next'));
+    const el = f.nativeElement as HTMLElement;
+    const prev = el.querySelector<HTMLButtonElement>('.nav-prev')!;
+    const next = el.querySelector<HTMLButtonElement>('.nav-next')!;
+    expect(prev.type).toBe('button');
+    expect(prev.getAttribute('aria-label')).toBe('Vorheriger Wein');
+    expect(next.getAttribute('aria-label')).toBe('Nächster Wein');
+    prev.click();
+    next.click();
+    expect(calls).toEqual(['prev', 'next']);
+  });
 });

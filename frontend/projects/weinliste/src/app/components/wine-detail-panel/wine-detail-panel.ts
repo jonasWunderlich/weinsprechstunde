@@ -50,6 +50,9 @@ export class WineDetailPanelComponent {
   readonly panelId = input.required<string>();
   readonly titleId = input.required<string>();
   readonly close = output<void>();
+  /** Vorherigen bzw. nächsten Wein öffnen (Blätter-Buttons für Touch-Geräte). */
+  readonly prev = output<void>();
+  readonly next = output<void>();
 
   /** Bild nicht ladbar: Bildbereich entfällt (Req 14.25). */
   readonly imageFailed = signal(false);

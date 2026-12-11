@@ -250,3 +250,72 @@
     max-height: min(280px, 100dvh);
   }
 }
+
+/* Ab 1000 px ist genug Platz: breitere Leiste, größere Flasche. */
+@media (min-width: 1000px) {
+  .panel.has-media .panel-inner {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+
+  .d-image {
+    max-height: min(400px, 100dvh);
+  }
+}
+
+/*
+ * Blätter-Buttons: nur auf schmalen Ansichten und Touch-Geräten (Desktop blättert mit ←/→).
+ * Mit Medien liegen sie dezent links und rechts über der Medienleiste, sonst in einer Zeile über dem Kopf.
+ */
+.panel-nav {
+  display: none;
+  grid-area: media;
+  z-index: 1;
+  align-self: center;
+  justify-content: space-between;
+  padding: 0 0.5rem;
+  pointer-events: none;
+}
+
+.panel:not(.has-media) .panel-nav {
+  grid-area: nav;
+  padding: 0.75rem 1.25rem 0;
+}
+
+.panel:not(.has-media) .panel-inner {
+  grid-template-areas:
+    'nav'
+    'head'
+    'body';
+}
+
+.nav-btn {
+  pointer-events: auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0 0.15rem;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-color-dark);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+
+  &:hover,
+  &:focus,
+  &:active {
+    color: var(--text-color-dark);
+    background: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 719px), (hover: none) and (pointer: coarse) {
+  .panel-nav {
+    display: flex;
+  }
+}

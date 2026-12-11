@@ -10,6 +10,11 @@
   (animationend)="onAnimationEnd($event)"
 >
   <div class="panel-inner">
+    <!-- Blättern auf Touch-Geräten und schmalen Ansichten (Desktop: Pfeiltasten) -->
+    <nav class="panel-nav" aria-label="Wein wechseln">
+      <button class="nav-btn nav-prev" type="button" (click)="prev.emit()" aria-label="Vorheriger Wein">‹</button>
+      <button class="nav-btn nav-next" type="button" (click)="next.emit()" aria-label="Nächster Wein">›</button>
+    </nav>
     <!-- Kopfbereich -->
     <header class="group group-head">
       <div class="head-text">

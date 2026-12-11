@@ -1,5 +1,6 @@
 import { Injectable, Injector, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
 import { FilterService, Wine } from '@weinsprechstunde/shared';
+import { nextWine } from '../util/wine-nav';
 
 /**
  * Hält den OpenWine (UI-Transientzustand) per Objektidentität.
@@ -50,6 +51,17 @@ export class OpenWineService {
 
   close(): void {
     this.wine.set(null);
+  }
+
+  /**
+   * Öffnet den nächsten (1) bzw. vorherigen (-1) Wein der gefilterten Weinfolge, mit Umbruch.
+   * Geschlossen: erster bzw. letzter Wein. Liefert false bei leerer Weinfolge.
+   */
+  step(dir: 1 | -1): boolean {
+    const next = nextWine(this.fs.filteredWines(), this.wine(), dir);
+    if (!next) return false;
+    this.open(next);
+    return true;
   }
 
   /** Stabile ID je Wein-Objekt; Weine gleichen Namens erhalten verschiedene IDs. */

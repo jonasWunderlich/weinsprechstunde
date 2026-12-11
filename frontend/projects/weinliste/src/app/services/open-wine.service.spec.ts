@@ -109,4 +109,18 @@ describe('OpenWineService', () => {
       { numRuns: 100 },
     );
   });
+
+  it('step blättert mit Umbruch durch die gefilterte Weinfolge', () => {
+    const wines = makeWines(3);
+    const { service } = setupService(wines);
+    expect(service.step(1)).toBe(true);
+    expect(service.wine()).toBe(wines[0]);
+    service.step(-1);
+    expect(service.wine()).toBe(wines[2]);
+    service.step(1);
+    expect(service.wine()).toBe(wines[0]);
+    const empty = setupService([]);
+    expect(empty.service.step(1)).toBe(false);
+    expect(empty.service.wine()).toBeNull();
+  });
 });
