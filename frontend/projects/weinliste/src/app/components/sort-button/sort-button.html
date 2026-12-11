@@ -1,10 +1,5 @@
-<select
-  class="sort-select"
-  aria-label="Sortierung"
-  [value]="fs.sortOption()"
-  (change)="onChange($any($event.target).value)"
->
+<select class="sort-select" aria-label="Sortierung" (change)="onChange($any($event.target).value)">
   @for (o of options; track o.value) {
-    <option [value]="o.value">{{ o.label }}</option>
+    <option [value]="o.value" [selected]="o.value === fs.sortOption()">{{ o.label }}</option>
   }
 </select>

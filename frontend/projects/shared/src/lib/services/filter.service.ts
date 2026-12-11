@@ -144,6 +144,19 @@ export class FilterService {
     this.filter.set({ ...EMPTY_FILTER });
   }
 
+  /**
+   * Stellt sicher, dass die aktive Sortierung eine der angebotenen ist. Der
+   * Präferenz-Cookie wird von Weinliste und Editor geteilt; der Editor kennt
+   * Sortierungen (z. B. Name A–Z), die die Weinliste nicht anbietet. Ohne diese
+   * Korrektur würde die Liste danach sortiert, während die Auswahl „Neueste" zeigt.
+   * Der Cookie bleibt unverändert, damit die Editor-Einstellung erhalten bleibt.
+   */
+  restrictSortOptions(allowed: readonly SortOption[]): void {
+    if (allowed.length > 0 && !allowed.includes(this.sortOption())) {
+      this.sortOption.set(allowed[0]);
+    }
+  }
+
   setSortOption(opt: SortOption): void {
     this.sortOption.set(opt);
     this._savePrefs();

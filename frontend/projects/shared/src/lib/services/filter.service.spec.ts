@@ -101,7 +101,10 @@ describe('applyFiltersAndSort (reine Funktion)', () => {
   });
 
   it('mutiert die Eingabe nicht', () => {
-    const wines = [wine({ name: 'B', tasting_date: '2020-01-01' }), wine({ name: 'A', tasting_date: '2021-01-01' })];
+    const wines = [
+      wine({ name: 'B', tasting_date: '2020-01-01' }),
+      wine({ name: 'A', tasting_date: '2021-01-01' }),
+    ];
     const copy = [...wines];
     applyFiltersAndSort(wines, emptyFilter(), 'tasting_date_asc', SEARCH_FIELDS);
     expect(wines).toEqual(copy);
@@ -231,6 +234,20 @@ describe('FilterService', () => {
     expect(service.visibleFilterFields()).toEqual(['country']);
   });
 
+  it('restrictSortOptions: unbekannte Cookie-Sortierung fällt auf die erste erlaubte zurück, ohne zu speichern', () => {
+    const { service, prefsMock } = setup([]);
+    service.sortOption.set('name_asc');
+    service.restrictSortOptions(['tasting_date_desc', 'tasting_date_asc']);
+    expect(service.sortOption()).toBe('tasting_date_desc');
+    expect(prefsMock.save).not.toHaveBeenCalled();
+  });
+
+  it('restrictSortOptions: erlaubte Sortierung bleibt erhalten', () => {
+    const { service } = setup([]);
+    service.restrictSortOptions(['tasting_date_desc', 'rating_desc']);
+    expect(service.sortOption()).toBe('rating_desc');
+  });
+
   it('hasActiveFilter: leer=false, numerisches 0 löst nicht aus, Werte lösen aus', () => {
     const { service } = setup([]);
     expect(service.hasActiveFilter()).toBe(false);
@@ -238,7 +255,9 @@ describe('FilterService', () => {
     expect(service.hasActiveFilter()).toBe(true);
     service.clearAllFilters();
     expect(service.hasActiveFilter()).toBe(false);
-    service.updateFilter({ multiSelects: { ...service.filter().multiSelects, grape: ['Riesling'] } });
+    service.updateFilter({
+      multiSelects: { ...service.filter().multiSelects, grape: ['Riesling'] },
+    });
     expect(service.hasActiveFilter()).toBe(true);
     service.clearAllFilters();
     service.updateFilter({ multiSelects: { ...service.filter().multiSelects, origin: ['Mosel'] } });
