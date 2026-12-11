@@ -5,20 +5,22 @@
   @if (showBackButton()) {
   <button class="back-item" type="button" (click)="goBack()">← Zurück</button>
   }
-  @for (wine of visibleWines(); track wine) {
+  @for (row of rows(); track rowKey(row)) {
+  @if (row.kind === 'item') {
   <app-wine-list-item
-    [wine]="wine"
-    [active]="open.isOpen(wine)"
-    [wineId]="open.idOf(wine)"
-    [panelId]="open.panelId(wine)"
+    [wine]="row.wine"
+    [active]="open.isOpen(row.wine)"
+    [wineId]="open.idOf(row.wine)"
+    [panelId]="open.panelId(row.wine)"
     (toggleDetail)="open.toggle($event)"
   />
-  @if (open.isOpen(wine)) {
+  } @else {
   <app-wine-detail-panel
-    [wine]="wine"
-    [panelId]="open.panelId(wine)"
-    [titleId]="open.titleId(wine)"
-    (close)="closePanel(wine)"
+    (animate.leave)="collapsePanel($event)"
+    [wine]="row.wine"
+    [panelId]="open.panelId(row.wine)"
+    [titleId]="open.titleId(row.wine)"
+    (close)="closePanel(row.wine)"
     (prev)="open.step(-1)"
     (next)="open.step(1)"
   />

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import fc from 'fast-check';
-import { WineDetailPanelComponent, wineTone } from './wine-detail-panel';
+import { WineDetailPanelComponent, collapsePanel, wineTone } from './wine-detail-panel';
 import { isPresent, Wine } from '@weinsprechstunde/shared';
 import { arbitraryWine } from '@weinsprechstunde/shared/testing';
 
@@ -250,6 +250,37 @@ describe('WineDetailPanelComponent', () => {
       expect(onDoc).not.toHaveBeenCalled();
       expect(dialog.hasAttribute('open')).toBe(false);
       expect(dialog.querySelector('video')).toBeNull();
+    });
+  });
+
+  describe('Weiterschalten und Schließen', () => {
+    it('neuer Wein in derselben Instanz: altes Bild liegt zum Überblenden darüber', async () => {
+      const f = render({ name: 'A', image: 'a.jpg' });
+      f.componentInstance.imageFailed.set(true);
+      f.componentRef.setInput('wine', { name: 'B', image: 'b.jpg' });
+      f.detectChanges();
+      await f.whenStable();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('.d-name')!.textContent).toContain('B');
+      expect(f.componentInstance.imageFailed()).toBe(false);
+      expect(f.componentInstance.prevImage()).toContain('a.jpg');
+      const prev = el.querySelector('img.d-image-prev');
+      expect(prev?.getAttribute('src')).toContain('a.jpg');
+      expect(prev?.getAttribute('aria-hidden')).toBe('true');
+      f.componentInstance.onImageLoad();
+      f.detectChanges();
+      expect(prev?.classList).toContain('fading');
+      f.componentInstance.onPrevFaded();
+      f.detectChanges();
+      expect(el.querySelector('img.d-image-prev')).toBeNull();
+    });
+
+    it('collapsePanel schließt ohne Web Animations API sofort ab', () => {
+      const done = vi.fn();
+      const target = document.createElement('div');
+      (target as { animate?: unknown }).animate = undefined;
+      collapsePanel({ target, animationComplete: done });
+      expect(done).toHaveBeenCalledTimes(1);
     });
   });
 });
