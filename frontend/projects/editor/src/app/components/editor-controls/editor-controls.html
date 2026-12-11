@@ -11,11 +11,12 @@
   <select
     class="editor-controls__sort"
     aria-label="Sortierung"
-    [value]="fs.sortOption()"
     (change)="onSort($any($event.target).value)"
   >
     @for (opt of sortOptions; track opt.value) {
-      <option [value]="opt.value">{{ opt.label }}</option>
+      <option [value]="opt.value" [selected]="opt.value === fs.sortOption()">
+        {{ opt.label }}
+      </option>
     }
   </select>
 

@@ -18,6 +18,10 @@ export class SortButtonComponent {
     { value: 'price_asc', label: 'Günstigste zuerst' },
   ];
 
+  constructor() {
+    this.fs.restrictSortOptions(this.options.map((o) => o.value));
+  }
+
   onChange(value: string): void {
     this.fs.setSortOption(value as SortOption);
   }
