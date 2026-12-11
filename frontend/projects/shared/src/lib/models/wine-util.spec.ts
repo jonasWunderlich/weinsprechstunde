@@ -101,6 +101,12 @@ describe('mediaSrc', () => {
   it('setzt /images/-Präfix', () => {
     expect(mediaSrc('a.jpg')).toBe('/images/a.jpg');
   });
+  it('Audio/Video: flacher Dateiname wie im Export, URL-kodiert', () => {
+    expect(mediaSrc('a.m4a', 'audio')).toBe('/audio/a.m4a');
+    expect(mediaSrc('sub/a.m4a', 'audio')).toBe('/audio/a.m4a');
+    expect(mediaSrc('Neue Aufnahme #2.m4a', 'audio')).toBe('/audio/Neue%20Aufnahme%20%232.m4a');
+    expect(mediaSrc('v.mp4', 'video')).toBe('/video/v.mp4');
+  });
 });
 
 describe('formatPrice', () => {

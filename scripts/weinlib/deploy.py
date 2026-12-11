@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import ftplib
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -304,8 +304,29 @@ def _deploy_editor(ftp: "ftplib.FTP", config: Config, force_images: bool = False
     _ftp_prune(ftp, editor_base, set(editor_files.keys()))
 
 
+def _ftp_remote_size(ftp: "ftplib.FTP", remote_file: str) -> Optional[int]:
+    """Größe der Remote-Datei per ``SIZE`` (Binärmodus) oder None, wenn unbekannt."""
+    try:
+        resp = ftp.sendcmd(f"SIZE {remote_file}")
+    except (ftplib.error_perm, ftplib.error_reply, ftplib.error_temp):
+        return None
+    parts = resp.split()
+    if len(parts) < 2 or not parts[0].startswith("213"):
+        return None
+    try:
+        return int(parts[1])
+    except ValueError:
+        return None
+
+
 def _ftp_up_to_date(ftp: "ftplib.FTP", remote_file: str, local_file: Path) -> bool:
-    """True, wenn die Remote-Datei (MDTM) nicht älter ist als die lokale Datei."""
+    """True, wenn die Remote-Datei gleich groß und (MDTM) nicht älter ist als lokal.
+
+    Die Größe wird zusätzlich geprüft, damit abgebrochene oder leere Uploads
+    (z. B. aus der Zeit, als der FTPES-Datenkanal hing) beim nächsten Deploy
+    ersetzt werden. Vorher reichte ein neuerer Remote-Zeitstempel, und eine
+    kaputte Remote-Datei blieb für immer liegen. MDTM liefert UTC (RFC 3659).
+    """
     try:
         resp = ftp.sendcmd(f"MDTM {remote_file}")
     except ftplib.error_perm:
@@ -315,10 +336,18 @@ def _ftp_up_to_date(ftp: "ftplib.FTP", remote_file: str, local_file: Path) -> bo
     if len(parts) < 2:
         return False
     try:
-        remote_dt = datetime.strptime(parts[1][:14], "%Y%m%d%H%M%S")
+        remote_dt = datetime.strptime(parts[1][:14], "%Y%m%d%H%M%S").replace(
+            tzinfo=timezone.utc
+        )
     except ValueError:
         return False
-    return remote_dt.timestamp() >= local_file.stat().st_mtime
+    local_stat = local_file.stat()
+    if remote_dt.timestamp() < local_stat.st_mtime:
+        return False
+    remote_size = _ftp_remote_size(ftp, remote_file)
+    if remote_size is not None and remote_size != local_stat.st_size:
+        return False
+    return True
 
 
 def _ftp_prune(ftp: "ftplib.FTP", remote_base: str, keep: set[str],

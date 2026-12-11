@@ -110,3 +110,32 @@ def test_load_config_media_defaults_when_keys_missing(tmp_path):
     assert config.video_export_dir == "./export/video"
     assert config.deploy.remote_audio_path == "/audio"
     assert config.deploy.remote_video_path == "/video"
+
+
+def test_media_found_by_name_in_other_subfolder(tmp_path, capsys):
+    """Der Editor-Picker speichert nur den Dateinamen; die Datei darf in einem
+    anderen Unterordner des Import-Ordners liegen."""
+    import_dir, config = setup(tmp_path, files=("v.mp4",))
+    (import_dir / "Sprachmemos").mkdir()
+    (import_dir / "Sprachmemos" / "a.mp3").write_bytes(b"memo")
+    wi.phase_image_export(config)
+    assert (tmp_path / "export/audio/a.mp3").read_bytes() == b"memo"
+    err = capsys.readouterr().err
+    assert "0 Quellen fehlten" in err
+    assert "über den Dateinamen im Import-Ordner gefunden" in err
+
+
+def test_media_in_archive_not_used_as_fallback(tmp_path):
+    import_dir, config = setup(tmp_path, files=("v.mp4",))
+    (import_dir / "_archive").mkdir()
+    (import_dir / "_archive" / "a.mp3").write_bytes(b"old")
+    wi.phase_image_export(config)
+    assert not (tmp_path / "export/audio/a.mp3").exists()
+
+
+def test_missing_media_named_in_warning(tmp_path, capsys):
+    import_dir, config = setup(tmp_path, files=("v.mp4",))
+    wi.phase_image_export(config)
+    err = capsys.readouterr().err
+    assert "WARNUNG: media-export" in err
+    assert "audio 'a.mp3'" in err

@@ -60,6 +60,9 @@ def _ftps_connect(host: str, user: str, password: str) -> "ftplib.FTP_TLS":
     ftp.login(user, password)  # Login über verschlüsselte Verbindung
     ftp.prot_p()               # auch Datenkanal verschlüsseln
     ftp.set_pasv(True)
+    # Binärmodus von Anfang an: SIZE (Größenvergleich im Deploy) ist im
+    # ASCII-Modus bei vielen Servern nicht erlaubt.
+    ftp.voidcmd("TYPE I")
     return ftp
 
 

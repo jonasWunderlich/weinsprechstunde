@@ -82,8 +82,13 @@ export function humanizeKey(key: string): string {
 
 /** Baut die Medien-URL aus Dateiname + zentralem IMAGE_BASE; null bei fehlendem Wert. */
 export function mediaSrc(file: string | null | undefined, media: 'image' | 'video' | 'audio' = 'image'): string | null {
-  const base = media === 'image' ? IMAGE_BASE : media === 'video' ? VIDEO_BASE : AUDIO_BASE;
-  return isPresent(file) ? base + file : null;
+  if (!isPresent(file)) return null;
+  if (media === 'image') return IMAGE_BASE + file;
+  // Audio/Video legt die Pipeline flach unter dem reinen Dateinamen ab
+  // (media-export: Ziel = Dateiname ohne Pfad), daher nur den Basisnamen nutzen
+  // und URL-sicher kodieren (Leerzeichen, #, ? im Dateinamen).
+  const name = String(file).split(/[\\/]/).pop() ?? '';
+  return (media === 'video' ? VIDEO_BASE : AUDIO_BASE) + encodeURIComponent(name);
 }
 
 /** de-Dezimalkomma, 2 Nachkommastellen, €-Suffix. null bei fehlendem Preis. */

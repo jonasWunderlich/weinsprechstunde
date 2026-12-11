@@ -67,8 +67,10 @@ class FakeFTP:
     bekannte Verzeichnisse für cwd-basierte _ftp_is_dir-Prüfungen.
     """
 
-    def __init__(self, listing=None, dirs=None, mtimes=None):
+    def __init__(self, listing=None, dirs=None, mtimes=None, sizes=None):
         self.stored = []
+        # None = Server ohne SIZE-Unterstützung (nur MDTM-Vergleich).
+        self.sizes = sizes
         self.deleted = []
         self.made_dirs = []
         self.listing = listing or {}
@@ -114,8 +116,18 @@ class FakeFTP:
             if remote_file in self.mtimes:
                 import datetime as _dt
 
-                ts = _dt.datetime.fromtimestamp(self.mtimes[remote_file])
+                # MDTM liefert UTC (RFC 3659)
+                ts = _dt.datetime.fromtimestamp(
+                    self.mtimes[remote_file], _dt.timezone.utc
+                )
                 return "213 " + ts.strftime("%Y%m%d%H%M%S")
+            import ftplib as _f
+
+            raise _f.error_perm("550 no such file")
+        if cmd.startswith("SIZE ") and self.sizes is not None:
+            remote_file = cmd.split(" ", 1)[1]
+            if remote_file in self.sizes:
+                return f"213 {self.sizes[remote_file]}"
             import ftplib as _f
 
             raise _f.error_perm("550 no such file")
@@ -990,3 +1002,48 @@ def test_protected_prefixes_include_media(tmp_path):
     config = make_config()
     _, prefixes = wi._protected_prefixes(config)
     assert "audio/" in prefixes and "video/" in prefixes
+
+
+def test_deploy_reuploads_media_when_remote_size_differs(tmp_path, monkeypatch):
+    """Abgebrochener/leerer Remote-Upload mit neuerem Zeitstempel wird ersetzt."""
+    monkeypatch.chdir(tmp_path)
+    _make_dist(tmp_path)
+    audio, video = _make_media(tmp_path)
+    config = _media_config(tmp_path)
+    fake = FakeFTP(
+        mtimes={
+            "/wine_app/audio/a.mp3": (audio / "a.mp3").stat().st_mtime + 100,
+            "/wine_app/video/v.mp4": (video / "v.mp4").stat().st_mtime + 100,
+        },
+        sizes={"/wine_app/audio/a.mp3": 0, "/wine_app/video/v.mp4": 1},
+    )
+    _patch_ftp(monkeypatch, fake)
+    wi.phase_deploy(config)
+    assert "/wine_app/audio/a.mp3" in fake.stored  # 0 Byte remote -> neu
+    assert "/wine_app/video/v.mp4" not in fake.stored  # gleich groß, aktuell
+
+
+def test_up_to_date_reads_mdtm_as_utc(tmp_path):
+    """MDTM ist UTC: eine Remote-Datei 30 min älter als lokal gilt als veraltet,
+    unabhängig von der lokalen Zeitzone."""
+    import datetime as _dt
+    from weinlib import deploy as dp
+
+    f = tmp_path / "x.mp3"
+    f.write_bytes(b"x")
+    local = f.stat().st_mtime
+
+    class Mdtm:
+        def __init__(self, ts):
+            self.ts = ts
+
+        def sendcmd(self, cmd):
+            if cmd.startswith("MDTM "):
+                t = _dt.datetime.fromtimestamp(self.ts, _dt.timezone.utc)
+                return "213 " + t.strftime("%Y%m%d%H%M%S")
+            import ftplib as _f
+
+            raise _f.error_perm("500")
+
+    assert dp._ftp_up_to_date(Mdtm(local - 1800), "/a/x.mp3", f) is False
+    assert dp._ftp_up_to_date(Mdtm(local + 5), "/a/x.mp3", f) is True
