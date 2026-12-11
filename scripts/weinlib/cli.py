@@ -16,6 +16,7 @@ from weinlib.config import (
     resolve_password,
 )
 from weinlib.deploy import download_remote_import, phase_deploy
+from weinlib.media_migration import phase_migrate_media
 from weinlib.pipeline import (
     phase_export,
     phase_image_export,
@@ -55,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
             "export",
             "image-export",
             "deploy",
+            "migrate-media",
         ],
         help="Einzelne Phase ausführen. Ohne Angabe läuft die volle Pipeline.",
     )
@@ -75,6 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
             "Nur für die deploy-Phase: ALLE Bilder neu hochladen, unabhängig "
             "vom MDTM/Timestamp-Vergleich (sonst werden nur neuere/fehlende "
             "Bilder deployt)."
+        ),
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help=(
+            "Nur für migrate-media: Änderungen wirklich ausführen (ohne nur Probelauf)."
         ),
     )
     return parser
@@ -107,6 +116,9 @@ def main(argv: Optional[list[str]] = None) -> None:
     elif args.phase == "image-export":
         require_import_dir(config)
         phase_image_export(config)
+    elif args.phase == "migrate-media":
+        require_import_dir(config)
+        phase_migrate_media(config, apply=args.apply)
     elif args.phase == "deploy":
         phase_deploy(config, force_images=args.force_images)
     else:

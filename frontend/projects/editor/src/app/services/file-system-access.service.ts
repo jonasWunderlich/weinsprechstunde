@@ -428,15 +428,21 @@ export class FileSystemAccessService {
    *
    * @param destDirSegments Zielverzeichnis als Segmente relativ zum Wurzelordner
    *        (leeres Array = Wurzelordner). Das Verzeichnis wird bei Bedarf angelegt.
+   * @param newName optional neuer Dateiname am Ziel (Umbenennen beim Verschieben).
    * @returns neuer relativer Pfad der verschobenen Datei.
    */
-  async moveFile(sourcePath: string, destDirSegments: string[]): Promise<string> {
+  async moveFile(
+    sourcePath: string,
+    destDirSegments: string[],
+    newName?: string,
+  ): Promise<string> {
     const dir = this.requireDirectory();
     const {
       parent: sourceParent,
-      name,
+      name: sourceName,
       handle: sourceHandle,
     } = await this.resolveFileHandle(sourcePath);
+    const name = newName ?? sourceName;
 
     const sourceFile = await sourceHandle.getFile();
     const data = await sourceFile.arrayBuffer();
@@ -450,7 +456,7 @@ export class FileSystemAccessService {
     await writable.write(new Uint8Array(data));
     await writable.close();
 
-    await sourceParent.removeEntry(name);
+    await sourceParent.removeEntry(sourceName);
     return [...destDirSegments, name].join('/');
   }
 

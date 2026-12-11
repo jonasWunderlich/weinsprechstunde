@@ -15,10 +15,12 @@ import { EditorStateService } from '../../services/editor-state.service';
 import { EditorWineDataService } from '../../services/editor-wine-data.service';
 import { EditorSaveService, SaveFailure } from '../../services/editor-save.service';
 import {
+  ARCHIVE_DIR,
   FileSystemAccessService,
   MediaEntry,
   MediaKind,
 } from '../../services/file-system-access.service';
+import { archivedName, mediaTargetName } from '../../models/media-placement';
 import {
   convertNumberField,
   parseGrapeTags,
@@ -172,6 +174,9 @@ export class WineEditorComponent {
   /** Mediendateien je Picker-Typ (lazy geladen). */
   readonly audioFiles = signal<MediaEntry[]>([]);
   readonly videoFiles = signal<MediaEntry[]>([]);
+
+  /** Fehler beim Ablegen einer zugeordneten Mediendatei neben der JSON. */
+  readonly mediaError = signal<string | null>(null);
 
   /** Die aus dem WineSchema abgeleiteten Eingabefelder (Req 17.16/18.6). */
   readonly fields = computed<EditorField[]>(() => {
@@ -709,12 +714,78 @@ export class WineEditorComponent {
     else this.videoFiles.set(files);
   }
 
-  /** Übernimmt den Dateinamen der ausgewählten Mediendatei in das Feld (Req 17.19/17.35). */
+  /**
+   * Ordnet eine Audio-/Videodatei zu. Wie bei Bildern liegt jede zugeordnete Datei
+   * danach neben der JSON und trägt deren Basisnamen mit eigener Endung
+   * (`2025-01-09-riesling.json` → `2025-01-09-riesling.m4a`). Die Pipeline erwartet
+   * Medien nur dort.
+   */
   pickMedia(field: string, entry: MediaEntry): void {
     if (this.loading()) return;
-    this.values.update((v) => ({ ...v, [field]: entry.name }));
-    if (this.isDraft()) return;
-    this.save.scheduleFieldSave(field, entry.name);
+    if (this.isDraft()) {
+      this.values.update((v) => ({ ...v, [field]: entry.name }));
+      return;
+    }
+    void this.attachMedia(field, entry.path, entry.name);
+  }
+
+  /**
+   * Verschiebt die gewählte Datei neben die JSON des geöffneten Eintrags, benennt sie
+   * nach der JSON und speichert den neuen Namen sofort. Eine dort bereits liegende
+   * Datei gleichen Namens (bisherige Zuordnung) wandert mit Zeitstempel nach
+   * `_archive`. Schlägt das Speichern fehl, wird die Datei zurückverschoben.
+   */
+  private async attachMedia(field: string, sourcePath: string, sourceName: string): Promise<void> {
+    const item = this.created();
+    if (!item) return;
+    this.mediaError.set(null);
+    const dir = item.entry.dirSegments;
+    const target = mediaTargetName(item.entry.name, sourceName);
+    const targetPath = [...dir, target].join('/');
+    // Schon einem anderen Wein zugeordnet? (liegt neben dessen JSON und wird dort referenziert)
+    const owner = this.state.entries().find(
+      (e) =>
+        e.path !== item.entry.path &&
+        e.wine !== null &&
+        [...e.dirSegments, String(e.wine[field] ?? '')].join('/') === sourcePath,
+    );
+    if (owner) {
+      this.mediaError.set(
+        `Die Datei ist bereits „${owner.wine?.name ?? owner.name}“ zugeordnet (${owner.path}).`,
+      );
+      return;
+    }
+    let moved = false;
+    try {
+      if (sourcePath !== targetPath) {
+        if (await this.fsa.fileExists(targetPath)) {
+          await this.fsa.moveFile(targetPath, [ARCHIVE_DIR], archivedName(target));
+        }
+        await this.fsa.moveFile(sourcePath, dir, target);
+        moved = true;
+      }
+    } catch (err) {
+      this.mediaError.set(
+        `Datei konnte nicht neben die JSON gelegt werden: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return;
+    }
+    this.values.update((v) => ({ ...v, [field]: target }));
+    await this.save.saveField(field, target);
+    if (moved && this.save.state().status === 'error') {
+      const origin = sourcePath.split('/');
+      const originName = origin.pop() as string;
+      try {
+        await this.fsa.moveFile(targetPath, origin, originName);
+      } catch {
+        // best-effort Rollback
+      }
+    }
+    if (moved) {
+      await this.state.refresh();
+      if (field === 'audio' && this.audioFiles().length > 0) await this.loadMedia('audio');
+      if (field === 'video' && this.videoFiles().length > 0) await this.loadMedia('video');
+    }
   }
 
   /** Entfernt die Medien-Zuordnung eines Feldes. */
@@ -753,9 +824,22 @@ export class WineEditorComponent {
    */
   pickImage(name: string): void {
     if (this.loading()) return;
-    this.values.update((v) => ({ ...v, image: name }));
-    if (this.isDraft()) return;
-    this.save.scheduleFieldSave('image', name);
+    const item = this.created();
+    if (this.isDraft() || !item) {
+      this.values.update((v) => ({ ...v, image: name }));
+      return;
+    }
+    // Bild im Listing finden (bevorzugt im Ordner der JSON) und wie Audio/Video
+    // neben die JSON legen und nach ihr benennen.
+    const dir = item.entry.dirSegments.join('/');
+    const candidates = this.state.images().filter((i) => i.name === name);
+    const image = candidates.find((i) => i.dirSegments.join('/') === dir) ?? candidates[0];
+    if (!image) {
+      this.values.update((v) => ({ ...v, image: name }));
+      this.save.scheduleFieldSave('image', name);
+      return;
+    }
+    void this.attachMedia('image', image.path, image.name);
   }
 
   /** Entfernt die Bild-Zuordnung des `image`-Feldes. */

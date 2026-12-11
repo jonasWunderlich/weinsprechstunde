@@ -1,11 +1,54 @@
 name: Deploy Weinsprechstunde
 
+# Push/PR: Tests + Build als Prüfung (läuft ohne Import-Ordner und ohne Secrets).
+# Deploy: nur manuell (Actions -> "Run workflow"), weil der Import-Ordner lokal
+# in iCloud liegt. Für einen Deploy aus GitHub muss import_source = "remote"
+# sein und die Secrets WEINSPRECHSTUNDE_DEPLOY_* müssen gesetzt sein; der
+# normale Weg bleibt `make deploy` auf dem Mac.
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Angular 22 verlangt Node ^22.22.3 oder ^24.15.0 (Node 20 bricht den Build).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Python dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Python-Tests
+        run: python -m pytest scripts/tests -q
+
+      - name: Install Node dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build Angular (Weinliste)
+        run: npm run build
+        working-directory: frontend
+
+      - name: Build Angular (Editor)
+        run: npm run build:editor
+        working-directory: frontend
+
   deploy:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +59,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install Python dependencies
         run: pip install -r scripts/requirements.txt
@@ -26,7 +71,7 @@ jobs:
         working-directory: frontend
 
       # Bei import_source = "remote" lädt das Skript den Import-Ordner zu
-      # Beginn von prepare automatisch via SFTP/FTP herunter.
+      # Beginn von prepare automatisch via FTPES herunter.
       - name: Run import pipeline
         env:
           WEINSPRECHSTUNDE_DEPLOY_HOST: ${{ secrets.WEINSPRECHSTUNDE_DEPLOY_HOST }}
@@ -37,8 +82,7 @@ jobs:
       - name: Build Angular (Weinliste)
         run: npm run build
         working-directory: frontend
-      # Editor wird immer gebaut; deployt wird er nur, wenn deploy.remote_editor_path
-      # in der Config gesetzt ist (leer = Editor-Deploy übersprungen).
+
       - name: Build Angular (Editor)
         run: npm run build:editor
         working-directory: frontend

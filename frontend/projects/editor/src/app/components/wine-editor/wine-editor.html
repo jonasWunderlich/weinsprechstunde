@@ -378,6 +378,9 @@
                     }
                   </ul>
                 }
+                @if (mediaError(); as err) {
+                  <p class="wine-editor__media-error" role="alert">{{ err }}</p>
+                }
               </div>
             }
 

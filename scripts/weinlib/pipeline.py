@@ -398,10 +398,13 @@ def phase_media_export(config: Config) -> None:
     """Audio-/Video-Dateien unverändert nach audio_export_dir/video_export_dir kopieren.
 
     Läuft als Teil der Phase image-export (gleiche Quellauflösung über die
-    eingesammelten, nicht archivierten JSON-Dateien). Zieldateiname = Feldwert
-    ohne Pfad (flach). Eine Kopie gilt als aktuell, wenn Größe gleich und
-    Ziel-mtime nicht älter als die Quelle ist (copy2 übernimmt die mtime).
-    Fehlende Quellen werden nur in der Zusammenfassung gezählt.
+    eingesammelten, nicht archivierten JSON-Dateien). Wie bei Bildern liegt jede
+    zugeordnete Mediendatei neben ihrer JSON (der Editor legt sie beim Zuordnen
+    dorthin, ``prepare`` benennt die Gruppe gemeinsam um). Gesucht wird daher nur
+    dort. Zieldateiname = Feldwert ohne Pfad (flach). Eine Kopie gilt als aktuell,
+    wenn Größe gleich und Ziel-mtime nicht älter als die Quelle ist (copy2
+    übernimmt die mtime). Fehlende Quellen werden mit Namen gemeldet; ältere
+    Einträge mit Medien in anderen Ordnern räumt ``migrate-media`` einmalig auf.
     """
     targets = (
         ("audio", Path(config.audio_export_dir)),
@@ -409,7 +412,7 @@ def phase_media_export(config: Config) -> None:
     )
     copied = {"audio": 0, "video": 0}
     skipped = 0
-    missing = 0
+    missing: list[str] = []
     for json_file in collect_json_files(config.import_dir):
         data = json.loads(json_file.read_text(encoding="utf-8"))
         for field_name, export_dir in targets:
@@ -418,7 +421,7 @@ def phase_media_export(config: Config) -> None:
                 continue
             src = json_file.parent / ref
             if not src.is_file():
-                missing += 1
+                missing.append(f"{json_file.name}: {field_name} '{ref}'")
                 continue
             dst = export_dir / Path(ref).name
             if dst.exists():
@@ -434,5 +437,11 @@ def phase_media_export(config: Config) -> None:
         return  # keine Medien referenziert -> keine zusätzliche Zeile
     sys.stderr.write(
         f"media-export: {copied['audio']} Audio, {copied['video']} Video kopiert, "
-        f"{skipped} bereits vorhanden übersprungen, {missing} Quellen fehlten.\n"
+        f"{skipped} bereits vorhanden übersprungen, {len(missing)} Quellen fehlten.\n"
     )
+    for item in missing:
+        sys.stderr.write(
+            f"WARNUNG: media-export – Datei liegt nicht neben der JSON ({item}); "
+            "auf der Website fehlt sie. Einmalig `make migrate-media` ausführen "
+            "oder die Datei im Editor neu zuordnen.\n"
+        )

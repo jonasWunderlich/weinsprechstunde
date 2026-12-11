@@ -110,3 +110,17 @@ def test_load_config_media_defaults_when_keys_missing(tmp_path):
     assert config.video_export_dir == "./export/video"
     assert config.deploy.remote_audio_path == "/audio"
     assert config.deploy.remote_video_path == "/video"
+
+
+
+def test_media_only_expected_next_to_json(tmp_path, capsys):
+    """Wie bei Bildern: Medien liegen neben der JSON; andere Ordner werden nicht durchsucht."""
+    import_dir, config = setup(tmp_path, files=("v.mp4",))
+    (import_dir / "Sprachmemos").mkdir()
+    (import_dir / "Sprachmemos" / "a.mp3").write_bytes(b"memo")
+    wi.phase_image_export(config)
+    assert not (tmp_path / "export/audio/a.mp3").exists()
+    err = capsys.readouterr().err
+    assert "WARNUNG: media-export" in err
+    assert "audio 'a.mp3'" in err
+    assert "migrate-media" in err

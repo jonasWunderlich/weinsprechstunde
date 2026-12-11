@@ -57,8 +57,12 @@ class FakeFsa {
   async fileExists(path: string): Promise<boolean> {
     return this.scanResult.images.some((i) => i.path === path);
   }
-  async moveFile(sourcePath: string, destDirSegments: string[]): Promise<string> {
-    return [...destDirSegments, sourcePath.split('/').pop()].join('/');
+  /** Protokoll der Verschiebungen (Quelle -> Ziel). */
+  readonly moves: { from: string; to: string }[] = [];
+  async moveFile(sourcePath: string, destDirSegments: string[], newName?: string): Promise<string> {
+    const to = [...destDirSegments, newName ?? sourcePath.split('/').pop()].join('/');
+    this.moves.push({ from: sourcePath, to });
+    return to;
   }
   async readImageExifDate(_path: string): Promise<string | null> {
     return null;
@@ -225,9 +229,10 @@ describe('WineEditorComponent', () => {
       fixture.detectChanges();
       // Dialog geschlossen ...
       expect(fixture.componentInstance.imagePickerOpen()).toBe(false);
-      // ... und die Auswahl wurde (über den Auto-Save-Weg) gespeichert.
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      expect(fsa.writes.at(-1)?.wine.image).toBe('wein.jpg');
+      // ... und das Bild liegt jetzt unter dem Namen der JSON daneben und ist gespeichert.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(fsa.moves).toContainEqual({ from: 'sub/wein.jpg', to: 'sub/a.jpg' });
+      expect(fsa.writes.at(-1)?.wine.image).toBe('a.jpg');
     });
 
     it('schließt den Dialog über den Schließen-Button ohne Änderung', async () => {
@@ -269,8 +274,59 @@ describe('WineEditorComponent', () => {
 
     const lastWrite = fsa.writes.at(-1);
     expect(lastWrite?.path).toBe('sub/a.json');
-    // Nur der Dateiname ohne Pfad landet im image-Feld.
-    expect(lastWrite?.wine.image).toBe('wein.jpg');
+    // Nur der Dateiname ohne Pfad landet im image-Feld: der Name der JSON + Bild-Endung.
+    expect(lastWrite?.wine.image).toBe('a.jpg');
+  });
+
+  describe('Medien neben die JSON legen (gleicher Basisname)', () => {
+    async function openA(fsaSetup?: (fsa: FakeFsa) => void) {
+      const entries = [
+        wineEntry('sub/2025-01-09-riesling.json', { name: 'Riesling' }),
+        wineEntry('sub/b.json', { name: 'B', audio: 'b.m4a' } as Wine),
+      ];
+      const r = await render(entries);
+      fsaSetup?.(r.fsa);
+      r.state.select(r.state.listItems().find((i) => i.kind === 'created' && i.entry.path === 'sub/2025-01-09-riesling.json') ?? null);
+      r.fixture.detectChanges();
+      await loaded(r.fixture);
+      r.fixture.detectChanges();
+      return r;
+    }
+
+    it('verschiebt Audio aus einem anderen Ordner neben die JSON und benennt es nach ihr', async () => {
+      const { fixture, fsa } = await openA();
+      fixture.componentInstance.pickMedia('audio', {
+        name: 'Wein Sprechstunde, Bürklin.M4A',
+        path: 'Sprachmemos/Wein Sprechstunde, Bürklin.M4A',
+        dirSegments: ['Sprachmemos'],
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(fsa.moves).toContainEqual({
+        from: 'Sprachmemos/Wein Sprechstunde, Bürklin.M4A',
+        to: 'sub/2025-01-09-riesling.m4a',
+      });
+      expect(fsa.writes.at(-1)?.wine.audio).toBe('2025-01-09-riesling.m4a');
+    });
+
+    it('archiviert eine am Ziel liegende alte Datei statt sie zu überschreiben', async () => {
+      const { fixture, fsa } = await openA((f) => {
+        f.fileExists = async (p: string) => p === 'sub/2025-01-09-riesling.mp4';
+      });
+      fixture.componentInstance.pickMedia('video', { name: 'neu.mp4', path: 'neu.mp4', dirSegments: [] });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(fsa.moves[0].from).toBe('sub/2025-01-09-riesling.mp4');
+      expect(fsa.moves[0].to).toMatch(/^_archive\/2025-01-09-riesling-\d{8}-\d{6}\.mp4$/);
+      expect(fsa.moves[1]).toEqual({ from: 'neu.mp4', to: 'sub/2025-01-09-riesling.mp4' });
+      expect(fsa.writes.at(-1)?.wine.video).toBe('2025-01-09-riesling.mp4');
+    });
+
+    it('lässt eine Datei, die schon einem anderen Wein gehört, liegen und meldet es', async () => {
+      const { fixture, fsa } = await openA();
+      fixture.componentInstance.pickMedia('audio', { name: 'b.m4a', path: 'sub/b.m4a', dirSegments: ['sub'] });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(fsa.moves).toEqual([]);
+      expect(fixture.componentInstance.mediaError()).toContain('bereits „B“ zugeordnet');
+    });
   });
 
   it('befüllt grape als Chips (Req 17.18)', async () => {
@@ -515,8 +571,9 @@ describe('WineEditorComponent', () => {
       expect(fixture.componentInstance.previewPath()).toBeNull();
 
       fixture.componentInstance.pickImage('neu.jpg');
+      await new Promise((resolve) => setTimeout(resolve, 20));
       fixture.detectChanges();
-      expect(fixture.componentInstance.previewPath()).toBe('sub/neu.jpg');
+      expect(fixture.componentInstance.previewPath()).toBe('sub/a.jpg');
     });
   });
 

@@ -216,6 +216,7 @@ flowchart LR
 
 - **Ein Befehl**: `make deploy` führt alles aus. Jeder Push auf `main` startet dieselbe Pipeline in [GitHub Actions](.github/workflows/deploy.yml).
 - **Einheitliche Dateinamen**: `prepare` benennt JSON, Bild, Audio und Video gemeinsam nach `{tasting_date}-{slug(name)}` um.
+- **Medien liegen neben der JSON**: Beim Zuordnen im Editor wird Bild, Audio oder Video in den Ordner der JSON verschoben und nach ihr benannt (`2025-01-09-riesling.json` → `2025-01-09-riesling.m4a`). Die Pipeline sucht Medien nur dort. Ältere Einträge räumt `make migrate-media` einmalig auf (erst Probelauf, dann `make migrate-media APPLY=1`).
 - **Zwei-Stufen-Backup**: Bei jedem Lauf ein „last“-Backup, dazu periodische Archiv-Backups mit Rotation.
 - **Schonender Upload**: Bilder werden per Zeitstempel verglichen (`FORCE_IMAGES=1` erzwingt alle). Auf dem Server werden nur veraltete `.js`/`.css` gelöscht, alles andere (z. B. `.htaccess`, `backup/`) bleibt unberührt.
 - **Robuste Ordnersuche**: `~`-Expansion, klare Fehlermeldung bei fehlendem Ordner und Hinweise auf iCloud-Platzhalter.
