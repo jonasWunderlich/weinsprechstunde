@@ -240,9 +240,119 @@
   box-shadow: 0 6px 16px rgba(60, 20, 30, 0.18);
 }
 
-.d-audio,
-.d-video {
+.d-audio {
   width: 100%;
+}
+
+/* Bild bzw. Videovorschau mit Play-Button darüber */
+.d-figure {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.d-video-thumb {
+  background: #2b2320;
+}
+
+.play-video {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.5rem;
+  padding: 0 1rem 0 0.8rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-color-dark);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentColor;
+  }
+
+  &:hover,
+  &:focus,
+  &:active {
+    color: var(--text-color-dark);
+    background: #fff;
+    transform: scale(1.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+/* Vollbild-Overlay für das Video */
+.video-overlay {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: rgba(10, 8, 8, 0.94);
+
+  &[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  &::backdrop {
+    background: rgba(10, 8, 8, 0.6);
+  }
+
+  .d-video {
+    display: block;
+    max-width: 100%;
+    max-height: 100dvh;
+    width: auto;
+    height: auto;
+  }
+}
+
+.overlay-close {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+
+  &:hover,
+  &:focus,
+  &:active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-video {
+    transition: none;
+  }
 }
 
 @media (min-width: 720px) {

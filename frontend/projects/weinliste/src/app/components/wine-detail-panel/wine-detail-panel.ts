@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   input,
+  viewChild,
   output,
   signal,
 } from '@angular/core';
@@ -136,6 +137,12 @@ export class WineDetailPanelComponent {
     const w = this.wine();
     return Array.isArray(w.quality) ? w.quality : isPresent(w.quality) ? [String(w.quality)] : [];
   });
+  /** Video-URL oder null; das Video wird nicht inline, sondern im Overlay abgespielt. */
+  readonly videoSrc = computed(() => mediaSrc(this.wine().video, 'video'));
+  /** Video-Overlay offen; das video-Element existiert nur solange. */
+  readonly videoOpen = signal(false);
+  private readonly videoDialog = viewChild<ElementRef<HTMLDialogElement>>('videoDialog');
+
   readonly hasImage = computed(() => mediaSrc(this.wine().image) !== null && !this.imageFailed());
   readonly hasMedia = computed(() => {
     const w = this.wine();
@@ -179,6 +186,38 @@ export class WineDetailPanelComponent {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' });
   }
+  openVideo(): void {
+    const d = this.videoDialog()?.nativeElement;
+    if (!d) return;
+    this.videoOpen.set(true);
+    if (typeof d.showModal === 'function') d.showModal();
+    else d.setAttribute('open', '');
+  }
+
+  closeVideo(): void {
+    const d = this.videoDialog()?.nativeElement;
+    if (d && typeof d.close === 'function') d.close();
+    else d?.removeAttribute('open');
+    this.videoOpen.set(false);
+  }
+
+  /** Klick auf den dunklen Rand (das dialog-Element selbst) schließt das Overlay. */
+  onOverlayClick(e: MouseEvent): void {
+    if (e.target === e.currentTarget) this.closeVideo();
+  }
+
+  /**
+   * Tasten im Overlay erreichen die globalen Kürzel nicht: Esc schließt nur das Video
+   * (nicht das Panel), ←/→ wechseln nicht den Wein darunter.
+   */
+  onOverlayKeydown(e: KeyboardEvent): void {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.closeVideo();
+    }
+  }
+
   onClose(): void {
     this.close.emit();
   }

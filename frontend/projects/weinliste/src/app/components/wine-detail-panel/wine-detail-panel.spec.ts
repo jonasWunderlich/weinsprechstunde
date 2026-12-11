@@ -214,4 +214,42 @@ describe('WineDetailPanelComponent', () => {
     next.click();
     expect(calls).toEqual(['prev', 'next']);
   });
+
+  describe('Video', () => {
+    it('zeigt das Video nicht inline, sondern einen Play-Button auf dem Bild', () => {
+      const el = render({ name: 'A', image: 'a.jpg', video: 'v.mp4' }).nativeElement as HTMLElement;
+      const btn = el.querySelector<HTMLButtonElement>('.d-figure .play-video[data-field="video"]');
+      expect(btn).not.toBeNull();
+      expect(btn!.getAttribute('aria-label')).toBe('Video abspielen');
+      expect(el.querySelector('video.d-video')).toBeNull();
+    });
+
+    it('ohne Foto dient das Video selbst als Vorschau mit Play-Button', () => {
+      const el = render({ name: 'A', video: 'v.mp4' }).nativeElement as HTMLElement;
+      expect(el.querySelector('video.d-video-thumb')).not.toBeNull();
+      expect(el.querySelector('.play-video')).not.toBeNull();
+    });
+
+    it('Play öffnet das Overlay mit Video, Esc schließt nur das Overlay', () => {
+      const f = render({ name: 'A', image: 'a.jpg', video: 'v.mp4' });
+      const el = f.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('.play-video')!.click();
+      f.detectChanges();
+      const dialog = el.querySelector<HTMLDialogElement>('dialog.video-overlay')!;
+      expect(dialog.hasAttribute('open')).toBe(true);
+      expect(dialog.querySelector('video.d-video')?.getAttribute('src')).toContain('v.mp4');
+
+      const onDoc = vi.fn();
+      document.addEventListener('keydown', onDoc);
+      try {
+        dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      } finally {
+        document.removeEventListener('keydown', onDoc);
+      }
+      f.detectChanges();
+      expect(onDoc).not.toHaveBeenCalled();
+      expect(dialog.hasAttribute('open')).toBe(false);
+      expect(dialog.querySelector('video')).toBeNull();
+    });
+  });
 });

@@ -132,20 +132,37 @@
       @if (hasMedia()) {
       <aside class="col-media">
         <section class="group group-media">
-          @if (hasImage()) {
-          <img
-            class="d-image"
-            data-field="image"
-            [src]="mediaSrc(w.image)"
-            [alt]="w.name"
-            (error)="imageFailed.set(true)"
-          />
+          @if (hasImage() || videoSrc()) {
+          <div class="d-figure">
+            @if (hasImage()) {
+            <img
+              class="d-image"
+              data-field="image"
+              [src]="mediaSrc(w.image)"
+              [alt]="w.name"
+              (error)="imageFailed.set(true)"
+            />
+            } @else if (videoSrc(); as v) {
+            <!-- Ohne Foto dient das erste Videobild als Vorschau -->
+            <video class="d-image d-video-thumb" [src]="v" muted playsinline preload="metadata" aria-hidden="true"></video>
+            }
+            @if (videoSrc()) {
+            <button
+              class="play-video"
+              type="button"
+              data-field="video"
+              (click)="openVideo()"
+              aria-label="Video abspielen"
+              aria-haspopup="dialog"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+              <span aria-hidden="true">Video</span>
+            </button>
+            }
+          </div>
           }
           @if (mediaSrc(w.audio, 'audio'); as a) {
           <audio class="d-audio" data-field="audio" controls [src]="a"></audio>
-          }
-          @if (mediaSrc(w.video, 'video'); as v) {
-          <video class="d-video" data-field="video" controls [src]="v"></video>
           }
         </section>
       </aside>
@@ -154,4 +171,19 @@
 
 
   </div>
+
+  <!-- Video-Overlay: Video läuft erst hier, in voller Fenstergröße -->
+  <dialog
+    #videoDialog
+    class="video-overlay"
+    aria-label="Video"
+    (close)="videoOpen.set(false)"
+    (click)="onOverlayClick($event)"
+    (keydown)="onOverlayKeydown($event)"
+  >
+    @if (videoOpen() && videoSrc(); as v) {
+    <video class="d-video" [src]="v" controls autoplay playsinline></video>
+    }
+    <button class="overlay-close" type="button" (click)="closeVideo()" aria-label="Video schließen">✕</button>
+  </dialog>
 </section>
