@@ -10,6 +10,43 @@
   border-radius: var(--radius-input);
   box-shadow: var(--box-shadow-subtle);
 
+  /* Farbton der Medienleiste je Weintyp; dezent, damit das Foto im Vordergrund bleibt. */
+  --tone-from: #f3efea;
+  --tone-to: #e9e2d9;
+  --tone-accent: #b9aa98;
+  --tone-quote-bg: #faf8f5;
+
+  &[data-tone='red'] {
+    --tone-from: #f3e6e8;
+    --tone-to: #ead7da;
+    --tone-accent: #c98b95;
+    --tone-quote-bg: #fbf6f7;
+  }
+  &[data-tone='white'] {
+    --tone-from: #f6f1df;
+    --tone-to: #eee5c7;
+    --tone-accent: #cdb96a;
+    --tone-quote-bg: #fbf9f0;
+  }
+  &[data-tone='rose'] {
+    --tone-from: #fbebe9;
+    --tone-to: #f5d9d6;
+    --tone-accent: #e29a93;
+    --tone-quote-bg: #fdf6f5;
+  }
+  &[data-tone='sparkling'] {
+    --tone-from: #f4f1e6;
+    --tone-to: #e9e4d2;
+    --tone-accent: #c4b88c;
+    --tone-quote-bg: #faf9f4;
+  }
+  &[data-tone='sweet'] {
+    --tone-from: #f7ecdc;
+    --tone-to: #efdcc0;
+    --tone-accent: #d2a560;
+    --tone-quote-bg: #fcf7ef;
+  }
+
   &.opening {
     animation: panel-open 200ms ease-out;
   }
@@ -18,7 +55,65 @@
 .panel-inner {
   min-height: 0;
   overflow: hidden;
-  padding: 1rem 1.25rem 1.25rem;
+  border-radius: inherit;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'media'
+    'body';
+}
+
+.group-head {
+  grid-area: head;
+  padding: 1rem 1.25rem 0;
+}
+
+/* Wrapper ohne eigene Box: Textspalte und Medienleiste sind direkte Rasterkinder. */
+.panel-body {
+  display: contents;
+}
+
+.col-text {
+  grid-area: body;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  column-gap: 1.75rem;
+  align-content: start;
+  padding: 0.4rem 1.25rem 1.1rem;
+}
+
+.col-media {
+  grid-area: media;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: linear-gradient(160deg, var(--tone-from), var(--tone-to));
+}
+
+@media (min-width: 720px) {
+  .panel.has-media .panel-inner {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'media head'
+      'media body';
+  }
+
+  .panel.has-media .group-head {
+    padding: 1.1rem 1.4rem 0;
+  }
+
+  .panel.has-media .col-text {
+    padding: 0.4rem 1.4rem 1.2rem;
+  }
+
+  .col-media {
+    margin-top: 0;
+    padding: 1.25rem;
+  }
 }
 
 @keyframes panel-open {
@@ -55,16 +150,11 @@
   }
 }
 
-.group {
-  padding: 0.85rem 0;
-}
-
 .group-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding-top: 0;
 
   .head-text {
     flex: 1;
@@ -88,7 +178,7 @@
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-accent);
+  color: #8c2f39;
 }
 
 .row {
@@ -99,30 +189,55 @@
 }
 
 .label {
-  flex: 0 0 8rem;
+  flex: 0 0 6rem;
   font-weight: 600;
   color: var(--text-color-muted);
 }
 
+.col-text .group {
+  padding: 0.7rem 0;
+}
+
+/* Zusatzfelder und Zitat laufen über alle Spalten. */
+.group-extra,
 .d-description {
-  margin: 0.25rem 0 0;
+  grid-column: 1 / -1;
+}
+
+.d-description {
+  margin: 0.6rem 0 0.2rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--tone-accent);
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+  background: var(--tone-quote-bg);
+  font-style: italic;
   line-height: 1.5;
+
+  &::before {
+    content: '„';
+  }
+  &::after {
+    content: '“';
+  }
 }
 
 .group-media {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.75rem;
+  padding: 0;
 }
 
 .d-image {
   display: block;
   max-width: 100%;
-  max-height: 80dvh;
+  max-height: min(220px, 100dvh);
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: var(--radius-input);
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(60, 20, 30, 0.18);
 }
 
 .d-audio,
@@ -130,25 +245,8 @@
   width: 100%;
 }
 
-.col-text,
-.col-media {
-  display: flex;
-  flex-direction: column;
-}
-
-.col-text {
-  flex: 1;
-}
-
-.col-media {
-  flex: 0.6;
-}
-
 @media (min-width: 720px) {
-  .panel-body {
-    display: flex;
-    flex-direction: row;
-    gap: 20px;
-    align-items: flex-start;
+  .d-image {
+    max-height: min(280px, 100dvh);
   }
 }

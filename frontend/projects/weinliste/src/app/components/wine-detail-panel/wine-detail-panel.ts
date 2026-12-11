@@ -21,6 +21,20 @@ import {
 import { RatingCircleComponent } from '../rating-circle/rating-circle';
 import { panelTopDelta } from '../../util/wine-nav';
 
+export type WineTone = 'red' | 'white' | 'rose' | 'sparkling' | 'sweet' | 'neutral';
+
+/** Ordnet einen freien Weintyp-Text einem Farbton zu; Unbekanntes wird neutral. */
+export function wineTone(type: unknown): WineTone {
+  if (!isPresent(type)) return 'neutral';
+  const t = String(type).toLowerCase();
+  if (/ros[ée]|blanc de noir|weißherbst|weissherbst/.test(t)) return 'rose';
+  if (/schaum|sekt|spark|champagn|cr[ée]mant|prosecco|cava|perl/.test(t)) return 'sparkling';
+  if (/süß|suess|süss|likör|dessert|sweet|auslese|eiswein/.test(t)) return 'sweet';
+  if (/rot|red|rouge|rosso|tinto/.test(t)) return 'red';
+  if (/weiß|weiss|white|blanc|bianco|blanco/.test(t)) return 'white';
+  return 'neutral';
+}
+
 /** Abstand zwischen StickyHeader und Panel-Oberkante nach dem Scrollen. */
 const SCROLL_GAP_PX = 12;
 
@@ -108,10 +122,13 @@ export class WineDetailPanelComponent {
     const w = this.wine();
     return isPresent(w.price) || isPresent(w['market_price']);
   });
-  readonly hasTasting = computed(() => {
+  /** Verkostungsgruppe nur für Datum und Speiseempfehlung; die Beschreibung steht als Zitat darüber. */
+  readonly hasTastingMeta = computed(() => {
     const w = this.wine();
-    return isPresent(w.tasting_date) || isPresent(w.description) || isPresent(w['pairings']);
+    return isPresent(w.tasting_date) || isPresent(w['pairings']);
   });
+  /** Farbton der Medienleiste, abgeleitet aus dem Weintyp (z. B. „Rotwein“ → red). */
+  readonly tone = computed(() => wineTone(this.wine().type));
   readonly qualityList = computed(() => {
     const w = this.wine();
     return Array.isArray(w.quality) ? w.quality : isPresent(w.quality) ? [String(w.quality)] : [];

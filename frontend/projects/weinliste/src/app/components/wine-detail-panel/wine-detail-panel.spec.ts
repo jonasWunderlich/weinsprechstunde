@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import fc from 'fast-check';
-import { WineDetailPanelComponent } from './wine-detail-panel';
+import { WineDetailPanelComponent, wineTone } from './wine-detail-panel';
 import { isPresent, Wine } from '@weinsprechstunde/shared';
 import { arbitraryWine } from '@weinsprechstunde/shared/testing';
 
@@ -164,5 +164,38 @@ describe('WineDetailPanelComponent', () => {
       }),
       { numRuns: 100 },
     );
+  });
+
+  describe('Medienleiste und Beschreibung', () => {
+    it('wineTone ordnet gängige Weintypen einem Farbton zu', () => {
+      expect(wineTone('Rotwein')).toBe('red');
+      expect(wineTone('Weißwein')).toBe('white');
+      expect(wineTone('Rosé')).toBe('rose');
+      expect(wineTone('Schaumwein')).toBe('sparkling');
+      expect(wineTone('Süßwein')).toBe('sweet');
+      expect(wineTone('Likörwein')).toBe('sweet');
+      expect(wineTone('red wine')).toBe('red');
+      expect(wineTone('Orange')).toBe('neutral');
+      expect(wineTone(null)).toBe('neutral');
+      expect(wineTone('  ')).toBe('neutral');
+    });
+
+    it('setzt data-tone am Panel und has-media nur mit Medien', () => {
+      const el = render({ name: 'A', type: 'Rotwein', image: 'a.jpg' }).nativeElement as HTMLElement;
+      const section = el.querySelector('section.panel')!;
+      expect(section.getAttribute('data-tone')).toBe('red');
+      expect(section.classList).toContain('has-media');
+      const el2 = render({ name: 'B' }).nativeElement as HTMLElement;
+      expect(el2.querySelector('section.panel')!.classList).not.toContain('has-media');
+      expect(el2.querySelector('.col-media')).toBeNull();
+    });
+
+    it('zeigt die Beschreibung als Zitat ohne leere Verkostungsgruppe', () => {
+      const el = render({ name: 'A', description: 'Pfeffrig.' }).nativeElement as HTMLElement;
+      const quote = el.querySelector('blockquote[data-field="description"]');
+      expect(quote?.textContent).toContain('Pfeffrig.');
+      const titles = Array.from(el.querySelectorAll('.group-title')).map((h) => h.textContent);
+      expect(titles).not.toContain('Verkostung');
+    });
   });
 });
