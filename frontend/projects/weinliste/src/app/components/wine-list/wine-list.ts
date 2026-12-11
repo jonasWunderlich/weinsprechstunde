@@ -9,8 +9,10 @@ import {
 import { Router } from '@angular/router';
 import { FilterService, Wine } from '@weinsprechstunde/shared';
 import { OpenWineService } from '../../services/open-wine.service';
-import { WineDetailPanelComponent } from '../wine-detail-panel/wine-detail-panel';
+import { WineDetailPanelComponent, collapsePanel } from '../wine-detail-panel/wine-detail-panel';
 import { WineListItemComponent } from './wine-list-item/wine-list-item';
+
+type ListRow = { kind: 'item' | 'panel'; wine: Wine };
 
 @Component({
   selector: 'app-wine-list',
@@ -29,6 +31,17 @@ export class WineListComponent {
   readonly visibleWines = this.fs.filteredWines;
   readonly showBackButton = this.fs.hasActiveFilter;
   readonly isEmpty = computed(() => this.visibleWines().length === 0);
+
+  /** Einträge mit dem Panel direkt nach dem geöffneten Wein. */
+  readonly rows = computed<ListRow[]>(() => {
+    const open = this.open.wine();
+    return this.visibleWines().flatMap((wine): ListRow[] =>
+      wine === open ? [{ kind: 'item', wine }, { kind: 'panel', wine }] : [{ kind: 'item', wine }],
+    );
+  });
+  /** Fester Schlüssel für das Panel: beim Weiterschalten bleibt es dieselbe Instanz. */
+  rowKey = (r: ListRow): Wine | string => (r.kind === 'item' ? r.wine : 'panel');
+  readonly collapsePanel = collapsePanel;
 
   closePanel(w: Wine): void {
     this.open.close();

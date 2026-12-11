@@ -20,7 +20,7 @@ import {
   countColumns,
   panelAnchorIndex,
 } from '../../util/panel-position';
-import { WineDetailPanelComponent } from '../wine-detail-panel/wine-detail-panel';
+import { WineDetailPanelComponent, collapsePanel } from '../wine-detail-panel/wine-detail-panel';
 import { WineTileComponent } from '../wine-tile/wine-tile';
 
 @Component({
@@ -81,8 +81,12 @@ export class WineGridComponent {
     });
   }
 
-  cellKey = (c: GridCell): Wine | string =>
-    c.kind === 'tile' ? c.wine : `panel:${this.open.idOf(c.wine)}`;
+  /**
+   * Das Panel hat einen festen Schlüssel: Beim Weiterschalten bleibt es dieselbe Instanz
+   * (nur verschoben), sodass nur der Höhenunterschied animiert wird.
+   */
+  cellKey = (c: GridCell): Wine | string => (c.kind === 'tile' ? c.wine : 'panel');
+  readonly collapsePanel = collapsePanel;
 
   /** Spalten aus dem tatsächlichen Layout: Zellen (ohne Panel) mit gleichem Versatz wie die erste. */
   measure(): void {

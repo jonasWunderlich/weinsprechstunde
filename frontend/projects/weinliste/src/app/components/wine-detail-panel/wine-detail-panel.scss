@@ -252,6 +252,26 @@
   width: 100%;
 }
 
+/* Überblendung beim Weiterschalten: altes Bild liegt mittig über dem neuen */
+.d-image-prev {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  box-shadow: none;
+
+  &.fading {
+    animation: image-fade-out 320ms ease-out forwards;
+  }
+}
+
+@keyframes image-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 .d-video-thumb {
   background: #2b2320;
 }

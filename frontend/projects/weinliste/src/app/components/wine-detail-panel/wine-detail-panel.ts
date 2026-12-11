@@ -1,15 +1,19 @@
 import {
+  AnimationCallbackEvent,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   viewChild,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   formatPrice,
@@ -38,6 +42,40 @@ export function wineTone(type: unknown): WineTone {
 
 /** Abstand zwischen StickyHeader und Panel-Oberkante nach dem Scrollen. */
 const SCROLL_GAP_PX = 12;
+/** Dauer der Höhenanpassung beim Weiterschalten und des Zuklappens. */
+const RESIZE_MS = 260;
+const COLLAPSE_MS = 220;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/**
+ * Leave-Animation für das Panel (`(animate.leave)` in Grid und Liste): klappt die volle
+ * Höhe zu und blendet aus. Ohne Web Animations API oder bei reduzierter Bewegung sofort.
+ */
+export function collapsePanel(event: AnimationCallbackEvent): void {
+  const el = event.target as HTMLElement;
+  if (typeof el.animate !== 'function' || prefersReducedMotion()) {
+    event.animationComplete();
+    return;
+  }
+  const h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  el.style.pointerEvents = 'none';
+  const done = (): void => event.animationComplete();
+  el.animate(
+    [
+      { height: `${h}px`, opacity: 1 },
+      { height: '0px', opacity: 0 },
+    ],
+    { duration: COLLAPSE_MS, easing: 'ease-in' },
+  ).finished.then(done, done);
+}
 
 @Component({
   selector: 'app-wine-detail-panel',
@@ -54,6 +92,15 @@ export class WineDetailPanelComponent {
   /** Vorherigen bzw. nächsten Wein öffnen (Blätter-Buttons für Touch-Geräte). */
   readonly prev = output<void>();
   readonly next = output<void>();
+
+  /**
+   * Bild des zuvor gezeigten Weins: liegt beim Weiterschalten kurz über dem neuen Bild
+   * und blendet aus, sobald das neue geladen ist (`prevFading`).
+   */
+  readonly prevImage = signal<string | null>(null);
+  readonly prevFading = signal(false);
+  /** Zuletzt dargestellter Wein; das Panel bleibt beim Weiterschalten dieselbe Instanz. */
+  private shownWine: Wine | null = null;
 
   /** Bild nicht ladbar: Bildbereich entfällt (Req 14.25). */
   readonly imageFailed = signal(false);
@@ -153,10 +200,19 @@ export class WineDetailPanelComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private readonly injector = inject(Injector);
+
   constructor() {
     const host = this.host;
     // Beim Öffnen die Details oben im Viewport zeigen, direkt unter der sticky Navbar.
     afterNextRender(() => this.scrollToTop());
+    // Weiterschalten auf einen anderen Wein: nur der Höhenunterschied wird animiert,
+    // das alte Bild blendet über das neue aus. Das Effect läuft vor dem Neuzeichnen
+    // des Templates, die Messung zeigt also noch den alten Wein.
+    effect(() => {
+      const w = this.wine();
+      untracked(() => this.onWineChange(w));
+    });
     // Entfernte Medienelemente können weiterspielen: beim Zerstören explizit pausieren (Req 14.76, 14.77).
     inject(DestroyRef).onDestroy(() => {
       host.nativeElement
@@ -186,6 +242,56 @@ export class WineDetailPanelComponent {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' });
   }
+  private onWineChange(w: Wine): void {
+    const before = this.shownWine;
+    this.shownWine = w;
+    if (before === null || before === w) return;
+
+    const el = this.host.nativeElement;
+    const fromHeight = el.getBoundingClientRect().height;
+    const oldImg = el.querySelector<HTMLImageElement>('img.d-image:not(.d-image-prev)');
+    const oldSrc = oldImg ? oldImg.currentSrc || oldImg.getAttribute('src') : null;
+    const motion = !prefersReducedMotion();
+
+    this.imageFailed.set(false);
+    if (this.videoOpen()) this.closeVideo();
+    this.prevFading.set(false);
+    this.prevImage.set(motion ? oldSrc : null);
+
+    afterNextRender(
+      () => {
+        // Neuer Wein ohne Bild: nichts zu laden, sofort ausblenden.
+        if (!this.hasImage()) this.prevFading.set(true);
+        if (motion) this.animateHeight(fromHeight);
+        this.scrollToTop();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Animiert die Panelhöhe von `fromHeight` auf die neue, natürliche Höhe. */
+  private animateHeight(fromHeight: number): void {
+    const panel = this.host.nativeElement.querySelector<HTMLElement>('section.panel');
+    if (!panel || typeof panel.animate !== 'function') return;
+    const toHeight = panel.getBoundingClientRect().height;
+    if (Math.abs(toHeight - fromHeight) < 2) return;
+    panel.getAnimations?.().forEach((a) => a.cancel());
+    panel.animate([{ height: `${fromHeight}px` }, { height: `${toHeight}px` }], {
+      duration: RESIZE_MS,
+      easing: 'ease-in-out',
+    });
+  }
+
+  /** Neues Bild geladen: altes Bild darüber ausblenden. */
+  onImageLoad(): void {
+    if (this.prevImage()) this.prevFading.set(true);
+  }
+
+  onPrevFaded(): void {
+    this.prevImage.set(null);
+    this.prevFading.set(false);
+  }
+
   openVideo(): void {
     const d = this.videoDialog()?.nativeElement;
     if (!d) return;

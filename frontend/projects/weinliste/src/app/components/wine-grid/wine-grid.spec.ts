@@ -142,6 +142,16 @@ describe('WineGridComponent', () => {
       expect(panel.nextElementSibling).toBe(tiles(s.fixture)[3]);
     });
 
+    it('Weiterschalten behält dieselbe Panel-Instanz, auch über Reihen hinweg', () => {
+      const s = setup(makeWines(7));
+      setColumns(s, 3);
+      pressEnter(s.fixture, 1);
+      const [first] = panels(s.fixture);
+      pressEnter(s.fixture, 4); // andere Reihe
+      expect(panels(s.fixture)).toEqual([first]);
+      expect(first.previousElementSibling).toBe(tiles(s.fixture)[5]);
+    });
+
     it('letzte unvollständige Reihe: Panel nach der letzten Kachel', () => {
       const s = setup(makeWines(7));
       setColumns(s, 3);

@@ -140,11 +140,23 @@
               data-field="image"
               [src]="mediaSrc(w.image)"
               [alt]="w.name"
+              (load)="onImageLoad()"
               (error)="imageFailed.set(true)"
             />
             } @else if (videoSrc(); as v) {
             <!-- Ohne Foto dient das erste Videobild als Vorschau -->
             <video class="d-image d-video-thumb" [src]="v" muted playsinline preload="metadata" aria-hidden="true"></video>
+            }
+            @if (prevImage(); as p) {
+            <!-- Bild des vorherigen Weins, blendet über das neue aus -->
+            <img
+              class="d-image d-image-prev"
+              [class.fading]="prevFading()"
+              [src]="p"
+              alt=""
+              aria-hidden="true"
+              (animationend)="onPrevFaded()"
+            />
             }
             @if (videoSrc()) {
             <button

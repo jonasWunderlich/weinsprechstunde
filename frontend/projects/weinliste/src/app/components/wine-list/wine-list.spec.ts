@@ -62,6 +62,16 @@ describe('WineListComponent', () => {
     expect(panels()[0].previousElementSibling).toBe(items()[1]);
   });
 
+  it('Weiterschalten verschiebt dieselbe Panel-Instanz unter den neuen Eintrag', async () => {
+    trigger(1).click();
+    await flush();
+    const [first] = panels();
+    trigger(3).click();
+    await flush();
+    expect(panels()).toEqual([first]);
+    expect(items()[3].nextElementSibling).toBe(first);
+  });
+
   it('Reihenfolge und Anzahl der Items bleiben beim Öffnen und Schließen gleich', async () => {
     const before = names();
     const refs = items();
