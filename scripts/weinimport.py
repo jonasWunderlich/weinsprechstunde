@@ -38,6 +38,7 @@ from weinlib.pipeline import (
     phase_optimize_images, phase_prepare,
     read_exif_date, rename_file_group, slugify_name,
 )
+from weinlib.media_migration import find_media_source, phase_migrate_media
 
 if __name__ == "__main__":
     main()

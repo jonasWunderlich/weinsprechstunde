@@ -112,60 +112,15 @@ def test_load_config_media_defaults_when_keys_missing(tmp_path):
     assert config.deploy.remote_video_path == "/video"
 
 
-def test_media_found_by_name_in_other_subfolder(tmp_path, capsys):
-    """Der Editor-Picker speichert nur den Dateinamen; die Datei darf in einem
-    anderen Unterordner des Import-Ordners liegen."""
+
+def test_media_only_expected_next_to_json(tmp_path, capsys):
+    """Wie bei Bildern: Medien liegen neben der JSON; andere Ordner werden nicht durchsucht."""
     import_dir, config = setup(tmp_path, files=("v.mp4",))
     (import_dir / "Sprachmemos").mkdir()
     (import_dir / "Sprachmemos" / "a.mp3").write_bytes(b"memo")
     wi.phase_image_export(config)
-    assert (tmp_path / "export/audio/a.mp3").read_bytes() == b"memo"
-    err = capsys.readouterr().err
-    assert "0 Quellen fehlten" in err
-    assert "über den Dateinamen im Import-Ordner gefunden" in err
-
-
-def test_media_in_archive_not_used_as_fallback(tmp_path):
-    import_dir, config = setup(tmp_path, files=("v.mp4",))
-    (import_dir / "_archive").mkdir()
-    (import_dir / "_archive" / "a.mp3").write_bytes(b"old")
-    wi.phase_image_export(config)
     assert not (tmp_path / "export/audio/a.mp3").exists()
-
-
-def test_missing_media_named_in_warning(tmp_path, capsys):
-    import_dir, config = setup(tmp_path, files=("v.mp4",))
-    wi.phase_image_export(config)
     err = capsys.readouterr().err
     assert "WARNUNG: media-export" in err
     assert "audio 'a.mp3'" in err
-
-
-def test_media_fallback_unicode_nfd_and_case(tmp_path):
-    """JSON schreibt 'ü' (NFC), macOS/iCloud speichert zerlegt (NFD)."""
-    import unicodedata
-
-    ref = "Doktor Bürklin.m4a"
-    import_dir, config = setup(tmp_path, wine={"name": "W", "audio": ref}, files=())
-    (import_dir / "Audio").mkdir()
-    nfd = unicodedata.normalize("NFD", "doktor BÜRKLIN.M4A")
-    (import_dir / "Audio" / nfd).write_bytes(b"memo")
-    wi.phase_media_export(config)
-    assert (tmp_path / "export/audio" / ref).read_bytes() == b"memo"
-
-
-def test_media_fallback_other_extension(tmp_path, capsys):
-    import_dir, config = setup(tmp_path, wine={"name": "W", "audio": "x.mp3"}, files=())
-    (import_dir / "x.m4a").write_bytes(b"m4a")
-    wi.phase_media_export(config)
-    assert (tmp_path / "export/audio/x.mp3").read_bytes() == b"m4a"
-    assert "andere Schreibweise/Endung" in capsys.readouterr().err
-
-
-def test_media_icloud_placeholder_reported(tmp_path, capsys):
-    import_dir, config = setup(tmp_path, wine={"name": "W", "audio": "a.mp3"}, files=())
-    (import_dir / ".a.mp3.icloud").write_bytes(b"plist")
-    wi.phase_media_export(config)
-    err = capsys.readouterr().err
-    assert "nur in iCloud" in err
-    assert not (tmp_path / "export/audio/a.mp3").exists()
+    assert "migrate-media" in err

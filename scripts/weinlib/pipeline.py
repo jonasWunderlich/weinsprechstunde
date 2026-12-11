@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-import unicodedata
 from pathlib import Path
 
 from weinlib.config import Config, OptimizeConfig, SchemaField, get_scaffold_fields
@@ -395,101 +394,17 @@ def phase_image_export(config: Config) -> None:
     phase_media_export(config)
 
 
-#: Endungen, die beim Fallback als gleichwertige Medienquelle gelten.
-MEDIA_EXTENSIONS = {
-    "audio": (".mp3", ".m4a", ".aac", ".ogg", ".oga", ".wav", ".flac"),
-    "video": (".mp4", ".mov", ".webm", ".m4v", ".ogv"),
-}
-_ICLOUD_SUFFIX = ".icloud"
-
-
-def _media_key(name: str) -> str:
-    """Vergleichsschlüssel: Unicode-NFC + ohne Groß-/Kleinschreibung.
-
-    macOS/iCloud speichert Umlaute oft zerlegt (NFD, "u" + Trema), während der
-    Editor/JSON sie zusammengesetzt (NFC, "ü") schreibt. Ohne Normalisierung
-    findet ein exakter Namensvergleich "Bürklin" dann nicht.
-    """
-    return unicodedata.normalize("NFC", name).casefold()
-
-
-def _icloud_real_name(name: str) -> str | None:
-    """``.Datei.m4a.icloud`` (nicht heruntergeladen) -> ``Datei.m4a``."""
-    if name.startswith(".") and name.endswith(_ICLOUD_SUFFIX):
-        return name[1:-len(_ICLOUD_SUFFIX)]
-    return None
-
-
-def _index_media_files(import_dir: str) -> dict[str, list[Path]]:
-    """Alle Dateien im import_dir (ohne ``_archive``) nach Namensschlüssel indizieren.
-
-    Grundlage für den Fallback in :func:`phase_media_export`: Der Audio-/Video-
-    Picker im Editor listet Mediendateien aus ALLEN Unterordnern, speichert aber
-    nur den Dateinamen. Liegt die Datei nicht neben der JSON, wird sie hier
-    über ihren Namen gefunden. iCloud-Platzhalter (``.X.icloud``) werden unter
-    dem echten Namen indiziert, damit sie gezielt gemeldet werden können.
-    """
-    root = Path(import_dir)
-    index: dict[str, list[Path]] = {}
-    for p in sorted(root.rglob("*")):
-        if not p.is_file():
-            continue
-        if ARCHIVE_DIR_NAME in p.relative_to(root).parts:
-            continue
-        name = _icloud_real_name(p.name) or p.name
-        index.setdefault(_media_key(name), []).append(p)
-    return index
-
-
-def _pick_candidate(json_file: Path, candidates: list[Path]) -> Path:
-    real = [c for c in candidates if not _icloud_real_name(c.name)] or candidates
-    for c in real:
-        if json_file.parent in c.parents:
-            return c
-    return real[0]
-
-
-def resolve_media_source(json_file: Path, ref: str,
-                         index: dict[str, list[Path]],
-                         kind: str | None = None) -> Path | None:
-    """Quelldatei einer Medienreferenz finden.
-
-    1. Neben der JSON-Datei (``json_file.parent / ref``) – der Normalfall.
-    2. Sonst irgendwo im import_dir über den Dateinamen (der Editor-Picker
-       speichert nur den Namen, die Datei kann in einem anderen Unterordner
-       liegen). Vergleich Unicode-normalisiert und ohne Groß-/Kleinschreibung.
-    3. Sonst gleicher Basisname mit anderer Medienendung (z. B. ``.m4a`` statt
-       ``.mp3``), aber nur bei genau einem Treffer.
-    Bei mehreren gleichnamigen Treffern gewinnt der im selben Ordnerzweig wie
-    die JSON. Ein Treffer kann ein iCloud-Platzhalter sein (nicht geladen).
-    """
-    direct = json_file.parent / ref
-    if direct.is_file():
-        return direct
-    name = Path(ref).name
-    candidates = index.get(_media_key(name), [])
-    if candidates:
-        return _pick_candidate(json_file, candidates)
-    if kind in MEDIA_EXTENSIONS:
-        stem = Path(name).stem
-        alt: list[Path] = []
-        for ext in MEDIA_EXTENSIONS[kind]:
-            alt += index.get(_media_key(stem + ext), [])
-        if len(alt) == 1:
-            return alt[0]
-    return None
-
-
 def phase_media_export(config: Config) -> None:
     """Audio-/Video-Dateien unverändert nach audio_export_dir/video_export_dir kopieren.
 
     Läuft als Teil der Phase image-export (gleiche Quellauflösung über die
-    eingesammelten, nicht archivierten JSON-Dateien). Zieldateiname = Feldwert
-    ohne Pfad (flach). Die Quelle wird zuerst neben der JSON gesucht, sonst per
-    Dateiname im ganzen import_dir (siehe :func:`resolve_media_source`). Eine
-    Kopie gilt als aktuell, wenn Größe gleich und Ziel-mtime nicht älter als die
-    Quelle ist (copy2 übernimmt die mtime). Nicht gefundene Quellen werden mit
-    Namen gemeldet, damit fehlende Audio-/Videodateien auffallen.
+    eingesammelten, nicht archivierten JSON-Dateien). Wie bei Bildern liegt jede
+    zugeordnete Mediendatei neben ihrer JSON (der Editor legt sie beim Zuordnen
+    dorthin, ``prepare`` benennt die Gruppe gemeinsam um). Gesucht wird daher nur
+    dort. Zieldateiname = Feldwert ohne Pfad (flach). Eine Kopie gilt als aktuell,
+    wenn Größe gleich und Ziel-mtime nicht älter als die Quelle ist (copy2
+    übernimmt die mtime). Fehlende Quellen werden mit Namen gemeldet; ältere
+    Einträge mit Medien in anderen Ordnern räumt ``migrate-media`` einmalig auf.
     """
     targets = (
         ("audio", Path(config.audio_export_dir)),
@@ -498,9 +413,6 @@ def phase_media_export(config: Config) -> None:
     copied = {"audio": 0, "video": 0}
     skipped = 0
     missing: list[str] = []
-    found_elsewhere: list[str] = []
-    not_downloaded: list[str] = []
-    index: dict[str, list[Path]] | None = None
     for json_file in collect_json_files(config.import_dir):
         data = json.loads(json_file.read_text(encoding="utf-8"))
         for field_name, export_dir in targets:
@@ -509,24 +421,8 @@ def phase_media_export(config: Config) -> None:
                 continue
             src = json_file.parent / ref
             if not src.is_file():
-                if index is None:
-                    index = _index_media_files(config.import_dir)
-                src = resolve_media_source(json_file, ref, index, field_name)
-                if src is None:
-                    missing.append(f"{json_file.name}: {field_name} '{ref}'")
-                    continue
-                if _icloud_real_name(src.name):
-                    not_downloaded.append(
-                        f"{json_file.name}: {field_name} '{ref}' -> {src.parent / _icloud_real_name(src.name)}"
-                    )
-                    continue
-                if src.name != Path(ref).name:
-                    found_elsewhere.append(
-                        f"{json_file.name}: {field_name} '{ref}' -> '{src.name}'"
-                    )
-                else:
-                    found_elsewhere.append(f"{json_file.name}: {field_name} '{ref}'")
-            # Ziel immer unter dem Namen aus der JSON: so passt die URL der Website.
+                missing.append(f"{json_file.name}: {field_name} '{ref}'")
+                continue
             dst = export_dir / Path(ref).name
             if dst.exists():
                 s, d = src.stat(), dst.stat()
@@ -537,28 +433,15 @@ def phase_media_export(config: Config) -> None:
             shutil.copy2(src, dst)
             copied[field_name] += 1
 
-    if not (copied["audio"] or copied["video"] or skipped or missing or not_downloaded):
+    if not (copied["audio"] or copied["video"] or skipped or missing):
         return  # keine Medien referenziert -> keine zusätzliche Zeile
     sys.stderr.write(
         f"media-export: {copied['audio']} Audio, {copied['video']} Video kopiert, "
-        f"{skipped} bereits vorhanden übersprungen, "
-        f"{len(missing) + len(not_downloaded)} Quellen fehlten.\n"
+        f"{skipped} bereits vorhanden übersprungen, {len(missing)} Quellen fehlten.\n"
     )
-    if found_elsewhere:
-        sys.stderr.write(
-            f"media-export: {len(found_elsewhere)} Mediendatei(en) lagen nicht neben "
-            "der JSON und wurden über den Dateinamen im Import-Ordner gefunden.\n"
-        )
-    for item in found_elsewhere:
-        if "->" in item:
-            sys.stderr.write(f"  Hinweis: andere Schreibweise/Endung verwendet ({item}).\n")
-    for item in not_downloaded:
-        sys.stderr.write(
-            f"WARNUNG: media-export – Datei liegt nur in iCloud und ist nicht "
-            f"heruntergeladen ({item}). Im Finder: Rechtsklick > Jetzt laden.\n"
-        )
     for item in missing:
         sys.stderr.write(
-            f"WARNUNG: media-export – Datei nicht im Import-Ordner gefunden "
-            f"({item}); auf der Website fehlt sie.\n"
+            f"WARNUNG: media-export – Datei liegt nicht neben der JSON ({item}); "
+            "auf der Website fehlt sie. Einmalig `make migrate-media` ausführen "
+            "oder die Datei im Editor neu zuordnen.\n"
         )

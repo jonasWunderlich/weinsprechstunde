@@ -16,7 +16,7 @@ PYTHON ?= $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || command -v
 FORCE_IMAGES ?=
 DEPLOY_FLAGS := $(if $(FORCE_IMAGES),--force-images,)
 
-.PHONY: backup optimize-images prepare export image-export deploy all test test-pipeline test-deploy test-config
+.PHONY: backup optimize-images prepare export image-export deploy migrate-media all test test-pipeline test-deploy test-config
 
 ## backup: Backup der exportierten wines.json (Req 20); ohne Datei nur Warnung
 backup:
@@ -36,6 +36,14 @@ export:
 ## image-export: Bilder skalieren (Phase image-export)
 image-export:
 	$(PYTHON) scripts/weinimport.py image-export
+
+## migrate-media: einmalig zugeordnete Bilder/Audio/Video neben ihre JSON legen und
+## nach ihr benennen. Ohne APPLY=1 nur Probelauf (zeigt, was passieren würde):
+##   make migrate-media          # Probelauf
+##   make migrate-media APPLY=1  # ausführen
+APPLY ?=
+migrate-media:
+	$(PYTHON) scripts/weinimport.py migrate-media $(if $(APPLY),--apply,)
 
 ## all: optimize-images -> prepare -> export -> image-export (ohne deploy)
 all: optimize-images prepare export image-export
