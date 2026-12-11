@@ -19,6 +19,8 @@
     [panelId]="open.panelId(wine)"
     [titleId]="open.titleId(wine)"
     (close)="closePanel(wine)"
+    (prev)="open.step(-1)"
+    (next)="open.step(1)"
   />
   }
   }

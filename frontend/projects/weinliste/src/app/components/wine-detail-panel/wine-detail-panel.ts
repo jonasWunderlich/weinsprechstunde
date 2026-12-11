@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   input,
+  viewChild,
   output,
   signal,
 } from '@angular/core';
@@ -20,6 +21,20 @@ import {
 } from '@weinsprechstunde/shared';
 import { RatingCircleComponent } from '../rating-circle/rating-circle';
 import { panelTopDelta } from '../../util/wine-nav';
+
+export type WineTone = 'red' | 'white' | 'rose' | 'sparkling' | 'sweet' | 'neutral';
+
+/** Ordnet einen freien Weintyp-Text einem Farbton zu; Unbekanntes wird neutral. */
+export function wineTone(type: unknown): WineTone {
+  if (!isPresent(type)) return 'neutral';
+  const t = String(type).toLowerCase();
+  if (/ros[ée]|blanc de noir|weißherbst|weissherbst/.test(t)) return 'rose';
+  if (/schaum|sekt|spark|champagn|cr[ée]mant|prosecco|cava|perl/.test(t)) return 'sparkling';
+  if (/süß|suess|süss|likör|dessert|sweet|auslese|eiswein/.test(t)) return 'sweet';
+  if (/rot|red|rouge|rosso|tinto/.test(t)) return 'red';
+  if (/weiß|weiss|white|blanc|bianco|blanco/.test(t)) return 'white';
+  return 'neutral';
+}
 
 /** Abstand zwischen StickyHeader und Panel-Oberkante nach dem Scrollen. */
 const SCROLL_GAP_PX = 12;
@@ -36,6 +51,9 @@ export class WineDetailPanelComponent {
   readonly panelId = input.required<string>();
   readonly titleId = input.required<string>();
   readonly close = output<void>();
+  /** Vorherigen bzw. nächsten Wein öffnen (Blätter-Buttons für Touch-Geräte). */
+  readonly prev = output<void>();
+  readonly next = output<void>();
 
   /** Bild nicht ladbar: Bildbereich entfällt (Req 14.25). */
   readonly imageFailed = signal(false);
@@ -108,14 +126,23 @@ export class WineDetailPanelComponent {
     const w = this.wine();
     return isPresent(w.price) || isPresent(w['market_price']);
   });
-  readonly hasTasting = computed(() => {
+  /** Verkostungsgruppe nur für Datum und Speiseempfehlung; die Beschreibung steht als Zitat darüber. */
+  readonly hasTastingMeta = computed(() => {
     const w = this.wine();
-    return isPresent(w.tasting_date) || isPresent(w.description) || isPresent(w['pairings']);
+    return isPresent(w.tasting_date) || isPresent(w['pairings']);
   });
+  /** Farbton der Medienleiste, abgeleitet aus dem Weintyp (z. B. „Rotwein“ → red). */
+  readonly tone = computed(() => wineTone(this.wine().type));
   readonly qualityList = computed(() => {
     const w = this.wine();
     return Array.isArray(w.quality) ? w.quality : isPresent(w.quality) ? [String(w.quality)] : [];
   });
+  /** Video-URL oder null; das Video wird nicht inline, sondern im Overlay abgespielt. */
+  readonly videoSrc = computed(() => mediaSrc(this.wine().video, 'video'));
+  /** Video-Overlay offen; das video-Element existiert nur solange. */
+  readonly videoOpen = signal(false);
+  private readonly videoDialog = viewChild<ElementRef<HTMLDialogElement>>('videoDialog');
+
   readonly hasImage = computed(() => mediaSrc(this.wine().image) !== null && !this.imageFailed());
   readonly hasMedia = computed(() => {
     const w = this.wine();
@@ -159,6 +186,38 @@ export class WineDetailPanelComponent {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' });
   }
+  openVideo(): void {
+    const d = this.videoDialog()?.nativeElement;
+    if (!d) return;
+    this.videoOpen.set(true);
+    if (typeof d.showModal === 'function') d.showModal();
+    else d.setAttribute('open', '');
+  }
+
+  closeVideo(): void {
+    const d = this.videoDialog()?.nativeElement;
+    if (d && typeof d.close === 'function') d.close();
+    else d?.removeAttribute('open');
+    this.videoOpen.set(false);
+  }
+
+  /** Klick auf den dunklen Rand (das dialog-Element selbst) schließt das Overlay. */
+  onOverlayClick(e: MouseEvent): void {
+    if (e.target === e.currentTarget) this.closeVideo();
+  }
+
+  /**
+   * Tasten im Overlay erreichen die globalen Kürzel nicht: Esc schließt nur das Video
+   * (nicht das Panel), ←/→ wechseln nicht den Wein darunter.
+   */
+  onOverlayKeydown(e: KeyboardEvent): void {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.closeVideo();
+    }
+  }
+
   onClose(): void {
     this.close.emit();
   }

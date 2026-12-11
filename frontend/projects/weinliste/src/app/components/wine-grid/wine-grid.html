@@ -15,7 +15,8 @@
       (toggleDetail)="open.toggle($event)" (playDetail)="open.open($event)" />
     } @else {
     <app-wine-detail-panel [wine]="cell.wine" [panelId]="open.panelId(cell.wine)"
-      [titleId]="open.titleId(cell.wine)" (close)="closePanel(cell.wine)" />
+      [titleId]="open.titleId(cell.wine)" (close)="closePanel(cell.wine)"
+      (prev)="open.step(-1)" (next)="open.step(1)" />
     }
   }
 </div>
